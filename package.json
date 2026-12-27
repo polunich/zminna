@@ -1,0 +1,10 @@
+{
+    "name": "zminna",
+    "private": true,
+    "description": "the programs in Node.js that the hooks of .pre-commit-config.yaml run.",
+    "devDependencies": {
+        "@commitlint/cli": "21.3.0",
+        "@commitlint/config-conventional": "21.3.0",
+        "markdownlint-cli2": "0.25.0"
+    }
+}

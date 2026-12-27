@@ -1,0 +1,5 @@
+#!/bin/sh
+#
+# refuses a commit whose proposed message breaks a hook of the stage
+# commit-msg of .pre-commit-config.yaml
+exec make --no-print-directory check-message MESSAGE_FILE="$1"

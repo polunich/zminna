@@ -1,0 +1,254 @@
+# the environment of development: the local site,
+# and under profiles the databases of the integration tests,
+# the PHP of the tests and the checks, and Plugin Check.
+# the targets of the Makefile at the root run its services.
+# each path is relative to this folder, environment/, as Compose resolves it
+name: zminna
+
+# the timing of every health check, which Compose waits on
+# before it starts a service that depends on another,
+# and before `docker compose up --wait` returns.
+# while a service starts, a probe runs each second,
+# so that what waits on the service goes on within a second of it.
+# the start may take three times the slowest cold start of these services
+# on a machine the size of a GitHub-hosted runner of a private repository,
+# 2 CPUs and 8 GB, since a runner may be slower.
+# after the start, the interval, the timeout and the retries
+# keep the defaults of Docker: nothing waits on a later change of health
+x-healthcheck: &healthcheck
+  start_period: 65s
+  start_interval: 1s
+
+# WP-CLI beside the files of WordPress, from environment/wordpress.Dockerfile.
+# the image declares a volume at /var/www/html, where nothing lies:
+# the memory file system keeps Docker from making one without a name
+x-cli: &cli
+  image: zminna-wp-cli
+  pull_policy: build
+  build:
+    context: .
+    dockerfile: wordpress.Dockerfile
+    target: cli
+  init: true
+  tmpfs:
+    - /tmp
+    - /var/www/html
+
+# the image of environment/Dockerfile on PHP 8.3,
+# for the steps that build what a site loads the plugin with
+x-builder: &builder
+  image: zminna-php:8.3
+  pull_policy: build
+  build:
+    context: .
+  working_dir: /app
+
+# the MariaDB of the local site, of the integration tests and of Plugin Check
+x-mariadb: &mariadb
+  image: mariadb:10.11.20@sha256:c337adf7a93246ddfda55015e45c8c7a0c7cb04674e4fcde7f8c471dd4f1cf71
+
+x-test-database: &test-database
+  profiles: [tests]
+  tmpfs:
+    - /var/lib/mysql
+  environment:
+    MYSQL_ROOT_PASSWORD: root
+    MYSQL_DATABASE: wordpress_tests
+    MARIADB_ROOT_PASSWORD: root
+    MARIADB_DATABASE: wordpress_tests
+  healthcheck:
+    <<: *healthcheck
+    # mysql:8.4 ships mysqladmin, mariadb:10.11 ships mariadb-admin
+    test:
+      - CMD-SHELL
+      - >-
+        mysqladmin ping -h 127.0.0.1 -uroot -proot --silent
+        || mariadb-admin ping -h 127.0.0.1 -uroot -proot --silent
+
+services:
+  database:
+    <<: *mariadb
+    volumes:
+      - database:/var/lib/mysql
+    environment:
+      MARIADB_ROOT_PASSWORD: password
+      MARIADB_DATABASE: wordpress
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+
+  wordpress:
+    image: zminna-wordpress
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: wordpress.Dockerfile
+      target: wordpress
+    # the files of WordPress stay those of the image,
+    # which the updates of WordPress in the background would change
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+      - /var/www/html
+    # reached from this machine alone,
+    # since start.sh gives the administrator a known password
+    ports:
+      - "127.0.0.1:${SITE_PORT}:80"
+    depends_on:
+      database:
+        condition: service_healthy
+      autoloader:
+        condition: service_completed_successfully
+    environment: &site
+      WORDPRESS_DB_HOST: database
+      WORDPRESS_DB_USER: root
+      WORDPRESS_DB_PASSWORD: password
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('SCRIPT_DEBUG', true);
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('FS_METHOD', 'direct');
+        define('WP_AUTO_UPDATE_CORE', false);
+        define('MULTISITE', true);
+        define('SUBDOMAIN_INSTALL', false);
+        define('DOMAIN_CURRENT_SITE', 'localhost:${SITE_PORT}');
+        define('PATH_CURRENT_SITE', '/');
+        define('SITE_ID_CURRENT_SITE', 1);
+        define('BLOG_ID_CURRENT_SITE', 1);
+    volumes: &site-files
+      - content:/usr/src/wordpress/wp-content
+      - ..:/usr/src/wordpress/wp-content/plugins/zminna:ro
+      - autoloader:/usr/src/wordpress/wp-content/plugins/zminna/vendor:ro
+      - ./mu-plugins:/usr/src/wordpress/wp-content/mu-plugins:ro
+      - .:/usr/src/wordpress/wp-content/environment:ro
+    # a file that Apache serves without PHP,
+    # and so without the network, which the container cli sets up
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, curl, -fs, -o, /dev/null, "http://localhost/license.txt"]
+
+  # the autoloader of Composer that the local site loads the plugin with,
+  # in place of vendor/ of the checkout,
+  # which holds the packages of development.
+  # its class map is not authoritative,
+  # so that a new class loads without a new build
+  autoloader:
+    <<: *builder
+    volumes:
+      - ..:/app:ro
+      - autoloader:/app/vendor
+    command: [composer, install, --no-dev, --no-interaction, --no-progress]
+
+  # sets the network up on its first start and fills it on each start,
+  # then stays up for WP-CLI, which `make wp` runs in it
+  cli:
+    <<: *cli
+    read_only: true
+    depends_on:
+      wordpress:
+        condition: service_healthy
+      petstore:
+        condition: service_healthy
+    environment:
+      <<: *site
+      HOME: /tmp
+      SITE_PORT: ${SITE_PORT}
+    volumes: *site-files
+    command: [sh, wp-content/environment/start.sh]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, test, -f, /tmp/started]
+
+  # the Petstore of the source petstore/pet of environment/mu-plugins,
+  # whose image swaggerapi/petstore3 is built for amd64 alone
+  petstore:
+    image: swaggerapi/petstore3:1.0.29@sha256:97e5aa178dd4d160af9e31a900a685a943cd715cab7ba6ca6377fe976e95d1cf
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, curl, -fs, -o, /dev/null, "http://localhost:8080/api/v3/openapi.json"]
+
+  # the databases of the suite integration,
+  # each on a memory file system, so that every start begins empty
+  mysql:
+    <<: *test-database
+    image: mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+
+  mariadb:
+    <<: [*test-database, *mariadb]
+
+  # the PHP of the tests and the checks.
+  # PHP_VERSION picks its version, 8.3 by default:
+  # each run builds the image of that version again,
+  # since Compose otherwise runs an image that it built once,
+  # whatever PHP_VERSION says
+  php:
+    profiles: [tools]
+    image: zminna-php:${PHP_VERSION:-8.3}
+    pull_policy: build
+    build:
+      context: .
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.3}
+    volumes:
+      - ..:/app
+      - composer:/composer
+      - npm:/npm
+      - pre-commit:/pre-commit
+    working_dir: /app
+    environment:
+      ZMINNA_TESTS_DB_HOST: ${ZMINNA_TESTS_DB_HOST:-mysql}
+      WP_MULTISITE: ${WP_MULTISITE:-0}
+    command: vendor/bin/phpunit --testsuite integration --cache-directory /tmp/phpunit
+
+  # the package of a release, written from the index, for Plugin Check
+  package:
+    <<: *builder
+    profiles: [plugin-check]
+    volumes:
+      - ..:/app
+      - package:/package
+    command: [sh, environment/package.sh, /package]
+
+  plugin-check-database:
+    <<: *mariadb
+    profiles: [plugin-check]
+    tmpfs:
+      - /var/lib/mysql
+    environment:
+      MARIADB_ROOT_PASSWORD: password
+      MARIADB_DATABASE: wordpress
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+
+  # checks the package with Plugin Check,
+  # on a site whose files stay in the container: `make plugin-check`
+  plugin-check:
+    <<: *cli
+    profiles: [plugin-check]
+    depends_on:
+      package:
+        condition: service_completed_successfully
+      plugin-check-database:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: plugin-check-database
+      WORDPRESS_DB_USER: root
+      WORDPRESS_DB_PASSWORD: password
+      WORDPRESS_DB_NAME: wordpress
+      HOME: /tmp
+    volumes:
+      - package:/usr/src/wordpress/wp-content/plugins/zminna:ro
+      - .:/usr/src/wordpress/wp-content/environment:ro
+    command: [sh, wp-content/environment/plugin-check.sh]
+
+volumes:
+  database:
+  content:
+  autoloader:
+  composer:
+  npm:
+  pre-commit:
+  package:

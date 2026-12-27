@@ -1,0 +1,100 @@
+{
+    "name": "polunich/zminna",
+    "description": "replaces tags in the text of WordPress posts with values stored elsewhere.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.3",
+        "polunich/wp-jsonapi": "^1.4",
+        "psr/container": "^2.0"
+    },
+    "require-dev": {
+        "jetbrains/phpstorm-stubs": "^2026.3",
+        "opis/json-schema": "^2.2",
+        "php-cs-fixer/shim": "^3.95",
+        "php-parallel-lint/php-parallel-lint": "^1.4",
+        "php-stubs/wordpress-stubs": "6.5.7",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.1",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "phpunit/phpunit": "^12.5",
+        "roots/wordpress-no-content": "~7.2.0",
+        "slevomat/coding-standard": "^8.32",
+        "squizlabs/php_codesniffer": "^4.0",
+        "wp-phpunit/wp-phpunit": "~7.2.0",
+        "yoast/phpunit-polyfills": "^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Polunich\\Zminna\\": "source/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Polunich\\Zminna\\Tests\\": "tests/",
+            "Polunich\\Zminna\\Tools\\": "tools/"
+        },
+        "classmap": [
+            "tests/Tools/Layout/data/",
+            "tests/Tools/Names/data/",
+            "tests/Tools/PublicApi/data/",
+            "tests/Tools/Requirements/data/",
+            "tests/Tools/Style/data/"
+        ],
+        "exclude-from-classmap": [
+            "tests/Integration/translation-plugins.php"
+        ]
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        },
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": false
+        }
+    },
+    "extra": {
+        "wp-jsonapi": {
+            "api": {
+                "documentation/openapi.json": "Polunich\\Zminna\\RestApi::define"
+            }
+        },
+        "strauss": {
+            "target_directory": "vendor-prefixed",
+            "namespace_prefix": "Polunich\\Zminna\\Vendor\\",
+            "classmap_output": false,
+            "update_call_sites": [
+                "source"
+            ],
+            "delete_vendor_packages": true,
+            "include_modified_date": false,
+            "include_author": false
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --memory-limit=512M",
+        "style": [
+            "php-cs-fixer check --diff",
+            "phpcs -n"
+        ],
+        "style:fix": [
+            "php-cs-fixer fix",
+            "phpcbf"
+        ],
+        "test": "phpunit",
+        "test:tools": "phpunit --testsuite tools",
+        "openapi": "wp-jsonapi openapi build",
+        "openapi:check": "wp-jsonapi openapi check"
+    },
+    "scripts-descriptions": {
+        "analyse": "analyses the types and the rules of the project with PHPStan.",
+        "style": "lists the deviations from the coding style.",
+        "style:fix": "corrects the deviations from the coding style.",
+        "test": "runs the unit tests.",
+        "test:tools": "runs the tests of the rules of PHPStan.",
+        "openapi": "writes the OpenAPI contract of the REST API.",
+        "openapi:check": "compares the OpenAPI contract of the REST API with its declaration."
+    }
+}

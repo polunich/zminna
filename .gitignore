@@ -1,0 +1,5 @@
+/.php-cs-fixer.cache
+/.phpstan.cache/
+/.phpunit.cache/
+/node_modules/
+/vendor/

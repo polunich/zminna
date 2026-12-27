@@ -1,0 +1,102 @@
+# the checks of each commit.
+# the hooks of .githooks run them in the container php
+# on what the commit takes;
+# continuous integration runs them on every file
+# and on the message of every commit.
+# a hook runs on the files of a commit, unless it names another stage:
+# commit-msg for the message of a commit, manual for a run that names it
+default_stages: [pre-commit]
+repos:
+  # the programs that these hooks run come with the image of the container php
+  # (Composer, editorconfig-checker and lychee),
+  # with npm ci (node_modules/.bin) or with Composer (vendor/bin)
+  - repo: local
+    hooks:
+      - id: markdownlint-cli2
+        name: markdownlint-cli2
+        language: unsupported
+        entry: node_modules/.bin/markdownlint-cli2
+        types: [markdown]
+      # the message file that git names to the hook,
+      # which is MERGE_MSG for a merge,
+      # not the COMMIT_EDITMSG that commitlint would read by default
+      - id: commitlint
+        name: commitlint
+        language: unsupported
+        entry: node_modules/.bin/commitlint --edit
+        stages: [commit-msg]
+        always_run: true
+        pass_filenames: true
+      # the same rules for the messages of past commits,
+      # as git log gives them: those after COMMITLINT_FROM,
+      # or every one when it is empty, up to HEAD.
+      # a line of such a message that starts with # is text,
+      # where the hook of a commit takes it for a comment that git drops
+      - id: commitlint
+        alias: commitlint-history
+        name: messages of past commits
+        language: unsupported
+        entry: >-
+          sh -c 'exec node_modules/.bin/commitlint --to HEAD
+          ${COMMITLINT_FROM:+--from "$COMMITLINT_FROM"}'
+        stages: [manual]
+        always_run: true
+        pass_filenames: false
+      - id: ascii
+        name: text is ASCII
+        language: pygrep
+        entry: '[^\t\n\x20-\x7e]'
+        types: [text]
+        exclude: |
+          (?x)^(
+            composer\.lock
+            | tests/Unit/Replacement/Domain/JsonPath/data/.+
+          )$
+      - id: editorconfig-checker
+        name: text follows .editorconfig
+        language: unsupported
+        entry: editorconfig-checker
+        types: [text]
+      - id: lychee
+        name: links of Markdown name files of the tree
+        language: unsupported
+        entry: lychee --offline --no-progress
+        types: [markdown]
+      - id: markdown-files
+        name: Markdown goes in files named *.md
+        language: fail
+        entry: rename the file to *.md, the one name that the checks of Markdown read.
+        files: (?i)\.(litcoffee|livemd|markdown|mdown|mdwn|mdx|mkd|mkdn|mkdown|ronn|workbook)$
+      - id: record-names
+        name: records are named NNNN-title-with-dashes.md
+        language: fail
+        entry: name the record NNNN-title-with-dashes.md, in lowercase letters and digits.
+        files: |
+          (?x)^documentation/decisions/(?!
+            \.markdownlint-cli2\.yaml$
+            | [0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*\.md$
+          )
+      - id: record-modes
+        name: records are not executable
+        language: fail
+        entry: clear the executable bit of the record.
+        files: ^documentation/decisions/
+        types: [executable]
+      - id: php-syntax
+        name: PHP parses
+        language: unsupported
+        entry: vendor/bin/parallel-lint --no-progress
+        types: [php]
+      - id: autoload
+        name: classes lie where PSR-4 places them
+        language: unsupported
+        entry: composer dump-autoload --optimize --dry-run --strict-psr --strict-ambiguous
+        files: (^composer\.json|\.php)$
+        pass_filenames: false
+      # `composer style` checks the blank lines, with the rest of the style
+      - id: php-line-length
+        name: PHP lines of at most 80 characters (a warning)
+        language: unsupported
+        entry: vendor/bin/phpcs --sniffs=Generic.Files.LineLength
+        types: [php]
+        verbose: true

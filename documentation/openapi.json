@@ -1,0 +1,3115 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "zminna",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "{site}/{restPrefix}/zminna/v1",
+            "description": "the REST namespace of the API on the site it runs on. a site without pretty permalinks serves the same routes under the rest_route query parameter instead [code: wordpress-develop trunk, get_rest_url()]",
+            "variables": {
+                "site": {
+                    "default": "http://localhost",
+                    "description": "the address of the site, which the declaration does not name: the contract is built without WordPress"
+                },
+                "restPrefix": {
+                    "default": "wp-json",
+                    "description": "the prefix the site serves the REST API under, \"wp-json\" unless a filter replaces it [code: wordpress-develop trunk, rest_get_url_prefix()]"
+                }
+            }
+        }
+    ],
+    "paths": {
+        "/sources": {
+            "get": {
+                "tags": [
+                    "sources"
+                ],
+                "description": "the built-in sources, then the custom ones in the order of their registration: the description of each, or null where it gives no valid one, the keys of its request data, which a preview of its tags needs, and whether it finds the values of its parameters that match a search text.",
+                "operationId": "sources",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 304",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"sources\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sources": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "description": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "label": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "parameters": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "name": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "choices": {
+                                                                                    "type": [
+                                                                                        "array",
+                                                                                        "null"
+                                                                                    ],
+                                                                                    "items": {
+                                                                                        "type": "object",
+                                                                                        "properties": {
+                                                                                            "value": {
+                                                                                                "type": "string"
+                                                                                            },
+                                                                                            "label": {
+                                                                                                "type": "string"
+                                                                                            }
+                                                                                        },
+                                                                                        "required": [
+                                                                                            "value",
+                                                                                            "label"
+                                                                                        ],
+                                                                                        "additionalProperties": false
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "name",
+                                                                                "label",
+                                                                                "choices"
+                                                                            ],
+                                                                            "additionalProperties": false
+                                                                        }
+                                                                    },
+                                                                    "parameterSets": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "required": {
+                                                                                    "type": "array",
+                                                                                    "items": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                },
+                                                                                "optional": {
+                                                                                    "type": "array",
+                                                                                    "items": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "required",
+                                                                                "optional"
+                                                                            ],
+                                                                            "additionalProperties": false
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "label",
+                                                                    "parameters",
+                                                                    "parameterSets"
+                                                                ],
+                                                                "additionalProperties": false
+                                                            },
+                                                            "requestDataKeys": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "isSearchable": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "description",
+                                                            "requestDataKeys",
+                                                            "isSearchable"
+                                                        ],
+                                                        "additionalProperties": false
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "sources"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"sources\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "the If-None-Match field of the request is \"*\", which any current representation matches, so the response carries no content [primary: RFC 9110 13.1.2, 15.4.5]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one [primary: RFC 9110 13.1.1]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the request carries content, and the endpoint reads none",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/formatters": {
+            "get": {
+                "tags": [
+                    "formatters"
+                ],
+                "description": "the built-in formatters, then the custom ones, as the filter `zminna_formatters` leaves them, each with its description.",
+                "operationId": "formatters",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 304",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"formatters\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "formatters": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "description": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "label": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "parameters": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "name": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "choices": {
+                                                                                    "type": [
+                                                                                        "array",
+                                                                                        "null"
+                                                                                    ],
+                                                                                    "items": {
+                                                                                        "type": "object",
+                                                                                        "properties": {
+                                                                                            "value": {
+                                                                                                "type": "string"
+                                                                                            },
+                                                                                            "label": {
+                                                                                                "type": "string"
+                                                                                            }
+                                                                                        },
+                                                                                        "required": [
+                                                                                            "value",
+                                                                                            "label"
+                                                                                        ],
+                                                                                        "additionalProperties": false
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "name",
+                                                                                "label",
+                                                                                "choices"
+                                                                            ],
+                                                                            "additionalProperties": false
+                                                                        }
+                                                                    },
+                                                                    "parameterSets": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "required": {
+                                                                                    "type": "array",
+                                                                                    "items": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                },
+                                                                                "optional": {
+                                                                                    "type": "array",
+                                                                                    "items": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "required",
+                                                                                "optional"
+                                                                            ],
+                                                                            "additionalProperties": false
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "label",
+                                                                    "parameters",
+                                                                    "parameterSets"
+                                                                ],
+                                                                "additionalProperties": false
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "description"
+                                                        ],
+                                                        "additionalProperties": false
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "formatters"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"formatters\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "the If-None-Match field of the request is \"*\", which any current representation matches, so the response carries no content [primary: RFC 9110 13.1.2, 15.4.5]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one [primary: RFC 9110 13.1.1]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the request carries content, and the endpoint reads none",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/locales": {
+            "get": {
+                "tags": [
+                    "locales"
+                ],
+                "description": "the locales that the site shows its pages in, each with its code and whether WordPress translates its pages itself; a preview takes the code of one of them.",
+                "operationId": "locales",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 304",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"locales\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "locales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "isTranslatedByWordPress": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "isTranslatedByWordPress"
+                                                        ],
+                                                        "additionalProperties": false
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "locales"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"locales\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "the If-None-Match field of the request is \"*\", which any current representation matches, so the response carries no content [primary: RFC 9110 13.1.2, 15.4.5]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one [primary: RFC 9110 13.1.1]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the request carries content, and the endpoint reads none",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/text-attributes": {
+            "get": {
+                "tags": [
+                    "replacements"
+                ],
+                "description": "the attributes of an element whose quoted value shows the value of a tag, in lower case, as the site narrowed them.",
+                "operationId": "textAttributes",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 304",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"textAttributes\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "textAttributes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "textAttributes"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"textAttributes\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "the If-None-Match field of the request is \"*\", which any current representation matches, so the response carries no content [primary: RFC 9110 13.1.2, 15.4.5]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one [primary: RFC 9110 13.1.1]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the request carries content, and the endpoint reads none",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/suggestions": {
+            "get": {
+                "tags": [
+                    "sources"
+                ],
+                "description": "the values of a parameter of a source that match the search text, each with its label, at most as many as the count, 10 without one; none where the source does not search the parameter. the names `source`, `format` and those that start with `format_` are refused: no source has a parameter of such a name.",
+                "operationId": "suggestions",
+                "parameters": [
+                    {
+                        "name": "operationInput",
+                        "in": "query",
+                        "required": true,
+                        "style": "deepObject",
+                        "explode": true,
+                        "description": "the query parameter \"operationInput\" of the endpoint \"suggestions\", which every request carries",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "source": {
+                                    "type": "string"
+                                },
+                                "parameter": {
+                                    "type": "string",
+                                    "pattern": "^[abcdefghijklmnopqrstuvwxyz][abcdefghijklmnopqrstuvwxyz0123456789_]*$"
+                                },
+                                "text": {
+                                    "type": "string"
+                                },
+                                "count": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100
+                                }
+                            },
+                            "required": [
+                                "source",
+                                "parameter",
+                                "text"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 304",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"suggestions\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "suggestions": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "value": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "value",
+                                                            "label"
+                                                        ],
+                                                        "additionalProperties": false
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "suggestions"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"suggestions\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "the If-None-Match field of the request is \"*\", which any current representation matches, so the response carries no content [primary: RFC 9110 13.1.2, 15.4.5]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one [primary: RFC 9110 13.1.1]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the request carries content, and the endpoint reads none",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tag-texts": {
+            "get": {
+                "tags": [
+                    "tags"
+                ],
+                "description": "the text of a tag of the source with the arguments, the formatter and its arguments, these by their names without `format_`: a self-closing tag, or an opening one where it opens a fallback. a character that means more than text in a value is written as a character reference of HTML. no source is read: a preview of the tag tells whether it has a value.",
+                "operationId": "tagText",
+                "parameters": [
+                    {
+                        "name": "operationInput",
+                        "in": "query",
+                        "required": true,
+                        "style": "deepObject",
+                        "explode": true,
+                        "description": "the query parameter \"operationInput\" of the endpoint \"tagText\", which every request carries. a list is written with a bracket per item, operationInput[]=a&operationInput[]=b, and a nested object with a bracket per level",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "source": {
+                                    "type": "string"
+                                },
+                                "arguments": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                },
+                                "format": {
+                                    "type": "string"
+                                },
+                                "formatArguments": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                },
+                                "opensFallback": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "source"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 304",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"tagText\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tagText": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tagText"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"tagText\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "the If-None-Match field of the request is \"*\", which any current representation matches, so the response carries no content [primary: RFC 9110 13.1.2, 15.4.5]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one [primary: RFC 9110 13.1.1]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the request carries content, and the endpoint reads none",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tag-previews": {
+            "get": {
+                "tags": [
+                    "tags"
+                ],
+                "description": "the value of one tag as a visitor in the locale with the request data sees it, as text that is not escaped, or the reason that it has none. the locale is the code of a locale of the site. the request data are strings, since a query string carries text without its type.",
+                "operationId": "tagPreview",
+                "parameters": [
+                    {
+                        "name": "operationInput",
+                        "in": "query",
+                        "required": true,
+                        "style": "deepObject",
+                        "explode": true,
+                        "description": "the query parameter \"operationInput\" of the endpoint \"tagPreview\", which every request carries. a list is written with a bracket per item, operationInput[]=a&operationInput[]=b, and a nested object with a bracket per level",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "tagText": {
+                                    "type": "string"
+                                },
+                                "locale": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z]+(?:[_-][A-Za-z0-9]+)*$"
+                                },
+                                "requestData": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "tagText",
+                                "locale"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a reading whose condition does not hold gets 304",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"tagPreview\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "result": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "value": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reason": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "enum": [
+                                                                "arguments_invalid",
+                                                                "object_not_found",
+                                                                "value_not_found",
+                                                                "value_refused",
+                                                                "request_data_missing",
+                                                                "source_failed",
+                                                                "source_not_registered",
+                                                                "formatter_not_registered",
+                                                                "value_not_formatted",
+                                                                "formatter_failed",
+                                                                null
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "value",
+                                                        "reason"
+                                                    ],
+                                                    "additionalProperties": false
+                                                }
+                                            },
+                                            "required": [
+                                                "result"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"tagPreview\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "the If-None-Match field of the request is \"*\", which any current representation matches, so the response carries no content [primary: RFC 9110 13.1.2, 15.4.5]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one [primary: RFC 9110 13.1.1]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the request carries content, and the endpoint reads none",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/findings": {
+            "post": {
+                "tags": [
+                    "replacements"
+                ],
+                "description": "the tags of a text in the order of the text, each with its bounds in the units of the position encoding, the end exclusive, and with what the page does with it; and each text that starts as a tag and is none, with its defect, which stands at its end. no source is read.",
+                "operationId": "findTags",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "description": "the body the endpoint \"findTags\" reads, picked by the Content-Type of the request",
+                    "content": {
+                        "application/vnd.api+json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "meta": {
+                                        "type": "object",
+                                        "properties": {
+                                            "text": {
+                                                "type": "string"
+                                            },
+                                            "textKind": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "html",
+                                                    "plain_text",
+                                                    "verbatim"
+                                                ]
+                                            },
+                                            "positionEncoding": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "utf-8",
+                                                    "utf-16",
+                                                    "utf-32"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "text",
+                                            "textKind",
+                                            "positionEncoding"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "jsonapi": {
+                                        "type": "object",
+                                        "description": "the object describing the implementation of the client; the library reads none of it [spec, Top Level]"
+                                    },
+                                    "links": {
+                                        "type": "object",
+                                        "description": "the links of the document; the library reads none of them [spec, Top Level]"
+                                    }
+                                },
+                                "required": [
+                                    "meta"
+                                ],
+                                "additionalProperties": false,
+                                "patternProperties": {
+                                    "^@": true
+                                },
+                                "description": "a document with top-level meta alone"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"findTags\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "findings": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "self_closing_tag",
+                                                                    "opening_tag",
+                                                                    "closing_tag",
+                                                                    "defect"
+                                                                ]
+                                                            },
+                                                            "start": {
+                                                                "type": "integer",
+                                                                "minimum": 0,
+                                                                "maximum": 9223372036854774784
+                                                            },
+                                                            "end": {
+                                                                "type": "integer",
+                                                                "minimum": 0,
+                                                                "maximum": 9223372036854774784
+                                                            },
+                                                            "tag": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "text": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "source": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "arguments": {
+                                                                        "type": "object",
+                                                                        "additionalProperties": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "opensFallback": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "format": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "formatArguments": {
+                                                                        "type": "object",
+                                                                        "additionalProperties": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "text",
+                                                                    "source",
+                                                                    "arguments",
+                                                                    "opensFallback",
+                                                                    "format",
+                                                                    "formatArguments"
+                                                                ],
+                                                                "additionalProperties": false
+                                                            },
+                                                            "defect": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "missing_whitespace",
+                                                                    "missing_equals_sign",
+                                                                    "invalid_name",
+                                                                    "invalid_value",
+                                                                    "duplicate_argument",
+                                                                    "missing_source",
+                                                                    "missing_end",
+                                                                    null
+                                                                ]
+                                                            },
+                                                            "matchingTagIndex": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ],
+                                                                "minimum": 0,
+                                                                "maximum": 9223372036854774784
+                                                            },
+                                                            "keptReason": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "verbatim",
+                                                                    "no_text_sink",
+                                                                    "no_matching_tag",
+                                                                    null
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "start",
+                                                            "end",
+                                                            "tag",
+                                                            "defect",
+                                                            "matchingTagIndex",
+                                                            "keptReason"
+                                                        ],
+                                                        "additionalProperties": false
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "findings"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"findTags\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one, or the If-None-Match field is \"*\" or lists the current entity tag [primary: RFC 9110 13.1.1, 13.1.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the content of the request is in a media type the endpoint reads no body of, or a JSON:API media type that carries a parameter other than ext and profile, or an ext parameter, since an endpoint applies no extension [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "Accept": {
+                                "$ref": "#/components/headers/Accept"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "the body of the request names an unknown field, a field its write rule refuses, or a value a codec refuses",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/replacements": {
+            "post": {
+                "tags": [
+                    "replacements"
+                ],
+                "description": "the data with the tags of every string replaced as its kind asks: HTML shows each value escaped and only where a browser reads it as text, a plain text shows it as it is, and a verbatim text keeps its tags. the kind under a JSONPath of the text kinds holds for the value that it selects and for every string inside it: of several such values around a string the nearest gives its kind, and where there is none, the text kind does, \"html\" when that is left out. a value that a JSONPath selects as verbatim stays as written, with every string inside it, whatever others select there. a JSONPath of RFC 9535 selects by names, indices and wildcards alone, such as `$..url` for a name at any depth. a request for the admin keeps the tags as written. a wrong JSONPath or text kind, and a value that gives a string both the kind HTML and the kind plain text, refuse the whole request, since the response is the only channel that tells a client which strings keep their tags.",
+                "operationId": "replace",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "description": "the body the endpoint \"replace\" reads, picked by the Content-Type of the request",
+                    "content": {
+                        "application/vnd.api+json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "meta": {
+                                        "type": "object",
+                                        "properties": {
+                                            "data": {},
+                                            "textKind": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "html",
+                                                    "plain_text",
+                                                    "verbatim"
+                                                ]
+                                            },
+                                            "textKinds": {
+                                                "type": "object",
+                                                "additionalProperties": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "html",
+                                                        "plain_text",
+                                                        "verbatim"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "data"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "jsonapi": {
+                                        "type": "object",
+                                        "description": "the object describing the implementation of the client; the library reads none of it [spec, Top Level]"
+                                    },
+                                    "links": {
+                                        "type": "object",
+                                        "description": "the links of the document; the library reads none of them [spec, Top Level]"
+                                    }
+                                },
+                                "required": [
+                                    "meta"
+                                ],
+                                "additionalProperties": false,
+                                "patternProperties": {
+                                    "^@": true
+                                },
+                                "description": "a document with top-level meta alone"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"replace\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {}
+                                            },
+                                            "required": [
+                                                "data"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"replace\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one, or the If-None-Match field is \"*\" or lists the current entity tag [primary: RFC 9110 13.1.1, 13.1.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the content of the request is in a media type the endpoint reads no body of, or a JSON:API media type that carries a parameter other than ext and profile, or an ext parameter, since an endpoint applies no extension [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "Accept": {
+                                "$ref": "#/components/headers/Accept"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "the body of the request names an unknown field, a field its write rule refuses, or a value a codec refuses",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/placeholder-replacements": {
+            "post": {
+                "tags": [
+                    "placeholder-replacements"
+                ],
+                "description": "the data that holds texts that WordPress has rendered, with the placeholders of every string replaced as its kind asks: HTML shows each value escaped and only where a browser reads it as text, a plain text shows it as it is, and a verbatim text keeps its placeholders. the kind under a JSONPath of the text kinds holds for the value that it selects and for every string inside it: of several such values around a string the nearest gives its kind, and where there is none, the text kind does, \"html\" when that is left out. a value that a JSONPath selects as verbatim stays as written, with every string inside it, whatever others select there. a JSONPath of RFC 9535 selects by names, indices and wildcards alone, such as `$..url` for a name at any depth. a request for the admin gives the tag back. the tags of the strings stay as written. a wrong JSONPath or text kind, and a value that gives a string both the kind HTML and the kind plain text, refuse the whole request.",
+                "operationId": "replacePlaceholders",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "description": "the body the endpoint \"replacePlaceholders\" reads, picked by the Content-Type of the request",
+                    "content": {
+                        "application/vnd.api+json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "meta": {
+                                        "type": "object",
+                                        "properties": {
+                                            "data": {},
+                                            "textKind": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "html",
+                                                    "plain_text",
+                                                    "verbatim"
+                                                ]
+                                            },
+                                            "textKinds": {
+                                                "type": "object",
+                                                "additionalProperties": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "html",
+                                                        "plain_text",
+                                                        "verbatim"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "data"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "jsonapi": {
+                                        "type": "object",
+                                        "description": "the object describing the implementation of the client; the library reads none of it [spec, Top Level]"
+                                    },
+                                    "links": {
+                                        "type": "object",
+                                        "description": "the links of the document; the library reads none of them [spec, Top Level]"
+                                    }
+                                },
+                                "required": [
+                                    "meta"
+                                ],
+                                "additionalProperties": false,
+                                "patternProperties": {
+                                    "^@": true
+                                },
+                                "description": "a document with top-level meta alone"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "the meta response of the endpoint \"replacePlaceholders\"",
+                        "headers": {
+                            "Content-Language": {
+                                "$ref": "#/components/headers/Content-Language"
+                            },
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jsonapi": {
+                                            "$ref": "#/components/schemas/jsonapi"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {}
+                                            },
+                                            "required": [
+                                                "data"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "required": [
+                                        "jsonapi",
+                                        "meta"
+                                    ],
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^@": true
+                                    },
+                                    "description": "a document of the endpoint \"replacePlaceholders\" with top-level meta alone"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one, or the If-None-Match field is \"*\" or lists the current entity tag [primary: RFC 9110 13.1.1, 13.1.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the content of the request is in a media type the endpoint reads no body of, or a JSON:API media type that carries a parameter other than ext and profile, or an ext parameter, since an endpoint applies no extension [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "Accept": {
+                                "$ref": "#/components/headers/Accept"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "the body of the request names an unknown field, a field its write rule refuses, or a value a codec refuses",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/changes": {
+            "post": {
+                "tags": [
+                    "sources"
+                ],
+                "description": "announces that values of a source changed: invalidates the results of the tags that hold every argument of one of the sets, or of every tag of the source where the sets are null or left out, then fires `zminna_values_changed`. an empty list announces nothing.",
+                "operationId": "announceChange",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "\"*\" for any current representation: the representation carries no entity tag, so a listed tag never matches; a write whose condition does not hold gets 412",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "description": "the body the endpoint \"announceChange\" reads, picked by the Content-Type of the request",
+                    "content": {
+                        "application/vnd.api+json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "meta": {
+                                        "type": "object",
+                                        "properties": {
+                                            "source": {
+                                                "type": "string"
+                                            },
+                                            "argumentSets": {
+                                                "type": [
+                                                    "array",
+                                                    "null"
+                                                ],
+                                                "items": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "source"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "jsonapi": {
+                                        "type": "object",
+                                        "description": "the object describing the implementation of the client; the library reads none of it [spec, Top Level]"
+                                    },
+                                    "links": {
+                                        "type": "object",
+                                        "description": "the links of the document; the library reads none of them [spec, Top Level]"
+                                    }
+                                },
+                                "required": [
+                                    "meta"
+                                ],
+                                "additionalProperties": false,
+                                "patternProperties": {
+                                    "^@": true
+                                },
+                                "description": "a document with top-level meta alone"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "the no-content response of the endpoint \"announceChange\"",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "the request names a query parameter the endpoint does not process, lacks one it requires, or carries a value or a document it cannot read",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "the request carries no valid credentials and a challenge applies to it [primary: RFC 9110 15.5.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWW-Authenticate"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "the request is denied",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "no representation the endpoint can respond with is acceptable to the Accept field of the request [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "the If-Match field of the request is malformed, or no entity tag it lists is the current one, or the If-None-Match field is \"*\" or lists the current entity tag [primary: RFC 9110 13.1.1, 13.1.2]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "the content of the request is in a media type the endpoint reads no body of, or a JSON:API media type that carries a parameter other than ext and profile, or an ext parameter, since an endpoint applies no extension [spec, Content Negotiation]",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            },
+                            "Accept": {
+                                "$ref": "#/components/headers/Accept"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "the body of the request names an unknown field, a field its write rule refuses, or a value a codec refuses",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "the request could not be carried out and the reason is written to the log of the site",
+                        "headers": {
+                            "Vary": {
+                                "$ref": "#/components/headers/Vary"
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/errors"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "jsonapi": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "string",
+                        "const": "1.1"
+                    },
+                    "ext": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uri"
+                        }
+                    },
+                    "profile": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uri"
+                        }
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "additionalProperties": false,
+                "patternProperties": {
+                    "^@": true
+                },
+                "description": "the object describing the implementation, with the extensions and the profiles applied to the document"
+            },
+            "link": {
+                "anyOf": [
+                    {
+                        "type": "string",
+                        "format": "uri-reference"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "href": {
+                                "type": "string",
+                                "format": "uri-reference"
+                            },
+                            "rel": {
+                                "type": "string"
+                            },
+                            "describedby": {
+                                "$ref": "#/components/schemas/link"
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string"
+                            },
+                            "hreflang": {
+                                "anyOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                ]
+                            },
+                            "meta": {
+                                "type": "object"
+                            }
+                        },
+                        "required": [
+                            "href"
+                        ],
+                        "additionalProperties": false,
+                        "patternProperties": {
+                            "^@": true
+                        }
+                    }
+                ],
+                "description": "one link of a links object: the URL of the target, or a link object that describes it"
+            },
+            "nullableLink": {
+                "anyOf": [
+                    {
+                        "$ref": "#/components/schemas/link"
+                    },
+                    {
+                        "type": "null"
+                    }
+                ],
+                "description": "a pagination link, null where there is no such page [spec, Pagination]"
+            },
+            "error": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "pattern": "^[45][0-9]{2}$"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "object",
+                        "properties": {
+                            "pointer": {
+                                "type": "string",
+                                "format": "json-pointer"
+                            },
+                            "parameter": {
+                                "type": "string"
+                            },
+                            "header": {
+                                "type": "string"
+                            }
+                        },
+                        "minProperties": 1,
+                        "maxProperties": 1,
+                        "additionalProperties": false,
+                        "description": "what caused the error; the object \"SHOULD include one of the following members or be omitted\" [spec, Error Objects]"
+                    },
+                    "links": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "$ref": "#/components/schemas/link"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "patternProperties": {
+                            "^@": true
+                        },
+                        "description": "the type link a profile or an extension defines for the error"
+                    },
+                    "meta": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "status",
+                    "code",
+                    "title"
+                ],
+                "additionalProperties": false,
+                "patternProperties": {
+                    "^@": true
+                },
+                "description": "one problem of a failed request"
+            },
+            "errors": {
+                "type": "object",
+                "properties": {
+                    "jsonapi": {
+                        "$ref": "#/components/schemas/jsonapi"
+                    },
+                    "errors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/error"
+                        },
+                        "minItems": 1
+                    },
+                    "meta": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "jsonapi",
+                    "errors"
+                ],
+                "additionalProperties": false,
+                "patternProperties": {
+                    "^@": true
+                },
+                "description": "the document of a failed request"
+            }
+        },
+        "headers": {
+            "Content-Language": {
+                "description": "the language of the representation, which the API chooses without reading the request [primary: RFC 9110 8.5]",
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "Vary": {
+                "description": "the request fields the selected representation depends on: Accept [primary: RFC 9110 12.5.5]",
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "ETag": {
+                "description": "the entity tag of the selected representation, which a conditional request sends back in If-Match or If-None-Match. a response to a request with include carries none, since its query selects another representation, and nor does a response to a request that negotiates a media type other than JSON:API",
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "Location": {
+                "description": "the self link of the resource the request created [spec, Creating Resources]",
+                "required": true,
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "Content-Location": {
+                "description": "the self link of the resource that monitors the accepted write [primary: RFC 9110 15.3.3]",
+                "required": true,
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "WWW-Authenticate": {
+                "description": "the authentication schemes that apply to this request, at least one of them [primary: RFC 9110 15.5.2]",
+                "required": true,
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "Allow": {
+                "description": "the methods the target resource supports, which a 405 the project's code responds with carries: \"The origin server MUST generate an Allow header field in a 405 response\" [primary: RFC 9110 15.5.6]",
+                "required": true,
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "Accept": {
+                "description": "the media types of the content the route reads, which \"can be used to indicate which media types would have been accepted in the request\" [primary: RFC 9110 15.5.16]",
+                "required": true,
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "Content-Disposition": {
+                "description": "attachment, with the file name the client saves the content under, where the endpoint names one [primary: RFC 6266 4]",
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "Content-Length": {
+                "description": "the octets of the content, where its size is known before it is sent and nothing between the site and the client changes it [primary: RFC 9110 8.6]",
+                "schema": {
+                    "type": "string"
+                }
+            }
+        },
+        "securitySchemes": {
+            "restNonce": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-WP-Nonce",
+                "description": "the nonce of the action wp_rest, read beside the logged-in cookie of the site; without it WordPress treats the request as unauthenticated"
+            },
+            "applicationPasswords": {
+                "type": "http",
+                "scheme": "basic"
+            }
+        }
+    },
+    "security": [
+        {
+            "restNonce": []
+        },
+        {
+            "applicationPasswords": []
+        },
+        {}
+    ],
+    "tags": [
+        {
+            "name": "sources"
+        },
+        {
+            "name": "formatters"
+        },
+        {
+            "name": "locales"
+        },
+        {
+            "name": "replacements"
+        },
+        {
+            "name": "tags"
+        },
+        {
+            "name": "placeholder-replacements"
+        }
+    ]
+}

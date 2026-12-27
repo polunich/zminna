@@ -1,0 +1,4 @@
+# the pre-commit of the image of environment/Dockerfile,
+# which pip-compile pins in requirements.txt with every library that it loads,
+# each to the sha256 of its files
+pre-commit==4.7.0

@@ -1,0 +1,4 @@
+#!/bin/sh
+#
+# refuses a commit whose staged files break a hook of .pre-commit-config.yaml
+exec make --no-print-directory check-staged-files

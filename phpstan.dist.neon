@@ -1,0 +1,196 @@
+includes:
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-phpunit/rules.neon
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
+parameters:
+    level: 10
+    # the lowest PHP that the plugin supports:
+    # a function, a class or a member of a later PHP is reported
+    phpVersion: 80300
+    # a plugin may pass the public API a value that its docblock does not allow,
+    # so the checks of arguments that the docblocks make redundant stay
+    treatPhpDocTypesAsCertain: false
+    # an error is ignored only where it occurs, with its reason
+    reportIgnoresWithoutComments: true
+    tmpDir: .phpstan.cache
+    paths:
+        - environment
+        - source
+        - tests
+        - tools
+        - functions.php
+        - zminna.php
+    # the fixtures of the tests of the rules break them on purpose
+    # and declare names of their own,
+    # which the code of the package must not see.
+    # the test library of WordPress brings an object cache,
+    # which declares the functions of the cache of WordPress another way
+    excludePaths:
+        analyseAndScan:
+            - tests/Tools/*/data/*
+            - vendor/wp-phpunit/wp-phpunit/includes/object-cache.php
+    # the functions and classes of WordPress 6.5,
+    # the lowest version that the plugin supports:
+    # `composer.json` pins the stubs to it,
+    # so that a function of a later WordPress is reported.
+    # the stubs declare no global constant of WordPress
+    # (see `DeclarationCheck`)
+    bootstrapFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+    scanDirectories:
+        - vendor/wp-phpunit/wp-phpunit/includes
+
+services:
+    -
+        class: Polunich\Zminna\Tools\SourceDirectory
+        arguments:
+            path: %currentWorkingDirectory%/source
+    - Polunich\Zminna\Tools\Names\Declarations
+    - Polunich\Zminna\Tools\Names\Reader\Reader
+    -
+        class: Polunich\Zminna\Tools\Names\Check\Checks
+        arguments:
+            checks:
+                - @Polunich\Zminna\Tools\Layout\AreaCheck
+                - @Polunich\Zminna\Tools\Layout\WordPressCheck
+                - @Polunich\Zminna\Tools\Layout\ReservedNameCheck
+                - @Polunich\Zminna\Tools\Requirements\ExtensionCheck
+                - @Polunich\Zminna\Tools\Requirements\DeclarationCheck
+    -
+        class: Polunich\Zminna\Tools\Names\Rule\CodeRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Names\Rule\DocblockRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Names\Rule\ClassDocblockRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Names\Rule\MethodDocblockRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Names\Rule\FunctionDocblockRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Names\Rule\TraitRule
+        tags: [phpstan.rules.rule]
+    # the layout of `source/`: each layer of each module is a namespace,
+    # `Polunich\Zminna\<module>\<layer>`.
+    # its code names its own layer and the layers that `layers` gives it,
+    # in its own module and in the modules that `modules` gives it.
+    # of another module it names only the `publicLayers` among them,
+    # unless the module is one of the `sharedModules`.
+    # the domain and the application run without WordPress.
+    # the presentation adds hooks and answers requests:
+    # it names what adds a hook, what a hook hands it
+    # and the library of the routes with the container that it takes,
+    # and reads no data of WordPress.
+    # one class alone names what adds a hook (see `ReservedNameCheck`)
+    -
+        class: Polunich\Zminna\Tools\Layout\Areas
+        arguments:
+            root: Polunich\Zminna
+            modules:
+                Shared: []
+                Tag: []
+                Placeholder: [Tag, Shared]
+                Locale: [Shared]
+                Source: [Tag, Locale, Shared]
+                Replacement: [Placeholder, Source, Tag, Locale, Shared]
+            layers:
+                Domain: []
+                Application: [Domain]
+                Presentation: [Application, Domain]
+                Infrastructure: [Application, Domain]
+            publicLayers: [Domain, Application]
+            sharedModules: [Shared]
+    - Polunich\Zminna\Tools\Layout\AreaCheck
+    -
+        class: Polunich\Zminna\Tools\Layout\WordPressCheck
+        arguments:
+            foreignNames:
+                Domain: []
+                Application: []
+                Presentation:
+                    - add_filter
+                    - is_wp_error
+                    - rest_ensure_response
+                    - WP_HTTP_Response
+                    - WP_Post
+                    - WP_REST_Request
+                    - Polunich\WpJsonApi\
+                    - Psr\Container\
+    # `GuardedCallback` adds each hook of the package:
+    # WordPress may pass over a callback that is added without it
+    -
+        class: Polunich\Zminna\Tools\Layout\ReservedNameCheck
+        arguments:
+            reservedNames:
+                %currentWorkingDirectory%/source/Shared/Presentation/Hook/GuardedCallback.php:
+                    - add_action
+                    - add_filter
+    -
+        class: Polunich\Zminna\Tools\Layout\NamespaceRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Layout\NamespaceDependencyCollector
+        tags: [phpstan.collector]
+    -
+        class: Polunich\Zminna\Tools\Layout\NamespaceCycleRule
+        tags: [phpstan.rules.rule]
+    - Polunich\Zminna\Tools\PublicApi\MarkerReader
+    -
+        class: Polunich\Zminna\Tools\PublicApi\MarkerRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\PublicApi\ClosedSurfaceRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Requirements\PackageCode
+        arguments:
+            directories: [%currentWorkingDirectory%/source]
+            files:
+                - %currentWorkingDirectory%/functions.php
+                - %currentWorkingDirectory%/zminna.php
+    - Polunich\Zminna\Tools\Requirements\Stubs
+    # the files that may name intl, which a build of PHP may leave out:
+    # `IcuLocales` looks whether it is loaded and whether ICU holds a locale,
+    # and the other two are called only for a locale that ICU holds
+    -
+        class: Polunich\Zminna\Tools\Requirements\ExtensionCheck
+        arguments:
+            extensionFiles:
+                intl:
+                    - %currentWorkingDirectory%/source/Source/Infrastructure/Formatting/IcuDates.php
+                    - %currentWorkingDirectory%/source/Source/Infrastructure/Formatting/IcuLocales.php
+                    - %currentWorkingDirectory%/source/Source/Infrastructure/Formatting/IcuNumbers.php
+    zminnaInstalledPackages:
+        class: Polunich\Zminna\Tools\Requirements\InstalledPackages
+        arguments:
+            installedFile: %currentWorkingDirectory%/vendor/composer/installed.json
+    - Polunich\Zminna\Tools\Requirements\RuntimePackages
+    -
+        class: Polunich\Zminna\Tools\Requirements\DeclarationCheck
+        arguments:
+            wordPressFiles:
+                - %currentWorkingDirectory%/vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+            wordPressVersion: @zminnaInstalledPackages::version('php-stubs/wordpress-stubs')
+    # the rules of PER Coding Style that PHP CS Fixer does not enforce
+    - Polunich\Zminna\Tools\Style\TextReader
+    -
+        class: Polunich\Zminna\Tools\Style\CloneRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Style\CaseLineRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Style\CaseTerminationRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Style\AnonymousClassAttributeRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Polunich\Zminna\Tools\Style\ArrayBracketRule
+        tags: [phpstan.rules.rule]

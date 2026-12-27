@@ -1,0 +1,131 @@
+# the checks and the tests of CONTRIBUTING.md
+# on each pull request and each push to main,
+# each a target of the Makefile
+name: checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+# a pull request keeps only its latest run,
+# while each push to main keeps its own,
+# so that the messages of every push are checked
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# every target runs in the containers of environment/compose.yaml,
+# as the user of the runner where it writes to the checkout,
+# and installs the packages it needs.
+# each action is pinned to the commit of its release,
+# which a tag could move away from.
+#
+# a job may run three times as long as its slowest run, to the next minute,
+# since a runner may be slower.
+# each run started from an empty Docker daemon, as a new runner does,
+# on a machine the size of a GitHub-hosted runner of a private repository,
+# 2 CPUs and 8 GB
+jobs:
+  repository:
+    name: mechanical rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: check the files
+        run: make check-files
+      - name: check the messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        # the first push of main has no commit before it,
+        # which the event gives as zeros,
+        # so every message of the history is checked
+        run: |
+          if [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            BASE=
+          fi
+          make check-messages COMMITLINT_FROM="$BASE"
+
+  analysis:
+    name: analysis and style
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: make analyse
+      - run: make style
+      - run: make openapi-check
+
+  unit:
+    name: unit tests, PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        # the lowest version of PHP that the plugin requires, and 8.6
+        php: ["8.3", "8.6"]
+    env:
+      PHP_VERSION: ${{ matrix.php }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: make test
+      - run: make test-tools
+
+  integration:
+    name: >-
+      integration tests, WordPress ${{ matrix.wordpress }}, PHP ${{ matrix.php }},
+      ${{ matrix.database }}, multisite ${{ matrix.multisite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        # the WordPress of composer.lock,
+        # and the lowest that the plugin requires;
+        # the lowest version of PHP runs against both
+        wordpress: [locked, lowest]
+        php: ["8.3", "8.6"]
+        database: [mysql, mariadb]
+        multisite: ["0", "1"]
+        exclude:
+          - wordpress: lowest
+            php: "8.6"
+    env:
+      PHP_VERSION: ${{ matrix.php }}
+      ZMINNA_TESTS_DB_HOST: ${{ matrix.database }}
+      WP_MULTISITE: ${{ matrix.multisite }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - if: matrix.wordpress == 'lowest'
+        run: make lowest-wordpress
+      - run: make test-integration
+
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: make plugin-check

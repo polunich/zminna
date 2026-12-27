@@ -1,0 +1,59 @@
+# opens a pull request for each update of what the repository pins:
+# the images of the Dockerfiles in environment/ and of environment/compose.yaml,
+# the actions of the workflows,
+# the packages of composer.lock and package-lock.json,
+# and the libraries of pre-commit in environment/requirements.txt.
+# PHP and WordPress keep their series, which the stages of the Dockerfile,
+# the matrix of the workflow, readme.txt and the stubs of PHPStan name,
+# and so do the databases of the tests: a new series is a change of its own.
+# the image of WP-CLI shares the name wordpress,
+# so its new minor versions wait as well.
+# an update of WordPress comes as two pull requests,
+# of environment/wordpress.Dockerfile and of composer.lock,
+# and LocalSiteTest fails on each until one branch holds both
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /environment
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: php
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: wordpress
+        update-types: [version-update:semver-major, version-update:semver-minor]
+  - package-ecosystem: docker-compose
+    directory: /environment
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: mariadb
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: mysql
+        update-types: [version-update:semver-major, version-update:semver-minor]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      wordpress:
+        patterns: [roots/wordpress-no-content, wp-phpunit/wp-phpunit]
+    ignore:
+      - dependency-name: php-stubs/wordpress-stubs
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: roots/wordpress-no-content
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: wp-phpunit/wp-phpunit
+        update-types: [version-update:semver-major, version-update:semver-minor]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /environment
+    schedule:
+      interval: weekly

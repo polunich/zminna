@@ -1,0 +1,52 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 100
+
+# PHP_CodeSniffer measures the lines of PHP and markdownlint those of Markdown,
+# each with the exceptions that its language needs
+[*.{md,php}]
+max_line_length = unset
+
+# a reference to an image pinned by its digest,
+# and the command that pip-compile writes at the head of its file,
+# are longer than a line
+[environment/{compose.yaml,Dockerfile,wordpress.Dockerfile,requirements.txt}]
+max_line_length = unset
+
+# the path of a file cannot break
+[phpstan.dist.neon]
+max_line_length = unset
+
+# `make openapi` writes the contract, and JSON has no way to break a string
+[documentation/openapi.json]
+max_line_length = unset
+
+# make runs a line of a recipe only where a tab starts it
+[Makefile]
+indent_style = tab
+
+[*.php]
+indent_style = space
+indent_size = 4
+
+[*.{json,neon,xml,xml.dist}]
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# the JSONPath Compliance Test Suite stays as its authors publish it
+[tests/Unit/Replacement/Domain/JsonPath/data/*]
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+max_line_length = unset
+indent_style = unset
+indent_size = unset

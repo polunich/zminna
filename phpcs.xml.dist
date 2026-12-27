@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+    PHP CS Fixer checks PER Coding Style 3.1.
+    PHP_CodeSniffer checks two more rules.
+
+    a line should not be longer than 80 characters (PER, section 2.3),
+    and no hard limit applies,
+    so a longer line is a warning that leaves the exit status alone.
+
+    a control structure stands apart: a blank line separates it
+    from the statement before it and from the one after it,
+    but where it is the first or the last statement of its block.
+    an `else`, a `catch` or the `while` of a `do` belongs to its structure,
+    as a `case` to its `switch`.
+    a sniff of Slevomat Coding Standard checks the rule.
+    its path is set here, relative to PHP_CodeSniffer,
+    so that no plugin of Composer runs to write it.
+    the fixtures of the rules of PHPStan break the style on purpose
+-->
+<ruleset name="zminna">
+    <config name="installed_paths" value="../../slevomat/coding-standard"/>
+    <config name="ignore_warnings_on_exit" value="1"/>
+
+    <file>environment</file>
+    <file>source</file>
+    <file>tests</file>
+    <file>tools</file>
+    <file>.php-cs-fixer.dist.php</file>
+    <file>functions.php</file>
+    <file>zminna.php</file>
+
+    <arg name="extensions" value="php"/>
+
+    <rule ref="Generic.Files.LineLength">
+        <properties>
+            <property name="lineLimit" value="80"/>
+            <property name="absoluteLineLimit" value="0"/>
+        </properties>
+    </rule>
+
+    <rule ref="SlevomatCodingStandard.ControlStructures.BlockControlStructureSpacing">
+        <properties>
+            <property name="controlStructures" type="array">
+                <element value="if"/>
+                <element value="do"/>
+                <element value="while"/>
+                <element value="for"/>
+                <element value="foreach"/>
+                <element value="switch"/>
+                <element value="try"/>
+            </property>
+        </properties>
+        <exclude-pattern>tests/Tools/*/data/*</exclude-pattern>
+    </rule>
+</ruleset>

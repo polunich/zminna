@@ -1,0 +1,33 @@
+# git archive exports LICENSE, composer.json, functions.php, readme.txt,
+# source and zminna.php, and leaves out every other entry of the root;
+# the package adds vendor, with the autoloader of Composer,
+# and vendor-prefixed, with the packages that the plugin ships
+# (environment/package.sh)
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.githooks export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/.markdownlint-cli2.yaml export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/.pre-commit-config.yaml export-ignore
+/CONTRIBUTING.md export-ignore
+/Makefile export-ignore
+/README.md export-ignore
+/commitlint.config.mjs export-ignore
+/composer.lock export-ignore
+/documentation export-ignore
+/environment export-ignore
+/package-lock.json export-ignore
+/package.json export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.dist.neon export-ignore
+/phpunit.xml.dist export-ignore
+/tests export-ignore
+/tools export-ignore
+
+# the JSONPath Compliance Test Suite stays as its authors publish it
+/tests/Unit/Replacement/Domain/JsonPath/data/* -text
+
+composer.lock linguist-generated
+package-lock.json linguist-generated

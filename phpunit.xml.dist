@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+    bootstrap="vendor/autoload.php"
+    defaultTestSuite="unit"
+    cacheDirectory=".phpunit.cache"
+    failOnDeprecation="true"
+    failOnNotice="true"
+    failOnWarning="true"
+    failOnRisky="true"
+    beStrictAboutOutputDuringTests="true"
+    displayDetailsOnTestsThatTriggerDeprecations="true"
+    displayDetailsOnTestsThatTriggerNotices="true"
+    displayDetailsOnTestsThatTriggerWarnings="true"
+>
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="integration" bootstrap="tests/Integration/Harness/bootstrap.php">
+            <directory>tests/Integration</directory>
+        </testsuite>
+        <!--
+            the tests of the rules load PHPStan, whose bootstrap defines
+            the functions of a later PHP, such as `array_find()` on PHP 8.3,
+            and would hide from the other tests a call that PHP 8.3 cannot run.
+            they run in a process of their own, as a suite of their own,
+            and lie outside `tests/Unit`:
+            the exclude of a suite holds only when PHPUnit runs the suite
+            by its name, not a folder by its path
+        -->
+        <testsuite name="tools" bootstrap="tests/Tools/bootstrap.php">
+            <directory>tests/Tools</directory>
+        </testsuite>
+    </testsuites>
+    <!--
+        a dependency reports a use that it deprecates
+        by a silenced `E_USER_DEPRECATED`, which PHPUnit leaves out by default.
+        counted here, it fails a run in which a test reaches such a use
+    -->
+    <source ignoreSuppressionOfDeprecations="true"/>
+</phpunit>

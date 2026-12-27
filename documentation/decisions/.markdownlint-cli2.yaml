@@ -1,0 +1,19 @@
+# the rules of the root, and the sections of a record: a title, then context,
+# decision, status and consequences, in this order
+config:
+  default: false
+  MD013:
+    line_length: 100
+  MD033: true
+  MD043:
+    headings:
+      - "?"
+      - "## context"
+      - "*"
+      - "## decision"
+      - "*"
+      - "## status"
+      - "*"
+      - "## consequences"
+      - "*"
+    match_case: true

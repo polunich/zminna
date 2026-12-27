@@ -1,0 +1,8 @@
+# lines of at most 100 characters,
+# except those whose excess holds no space, such as a URL,
+# and no raw HTML, so that every link is Markdown, which lychee reads
+config:
+  default: false
+  MD013:
+    line_length: 100
+  MD033: true
