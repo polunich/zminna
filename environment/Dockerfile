@@ -10,8 +10,8 @@
 # and each program that comes from another image has a stage of its own
 ARG PHP_VERSION=8.3
 
-FROM php:8.3.38-cli@sha256:4e00fd55723935b442b0832260c2b0360996496eb2b8a3ea52814fd1348cf864 AS php-8.3
-FROM php:8.6.1-cli@sha256:e07e7ea88a64660705bd6e63c6d2386d56fa8bc969e3d3be1eb2702e287c7903 AS php-8.6
+FROM php:8.3.38-cli@sha256:19b402dd653a148ab6f93d2d7e001d17dab084563d6236c357539e105947e6be AS php-8.3
+FROM php:8.6.1-cli@sha256:a0db6ef9e38b73a8f87ea30c1797bbb7425f4213488c98d43a25d989916b0a50 AS php-8.6
 FROM composer:2.11.4@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer
 FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS node
 FROM ghcr.io/editorconfig-checker/editorconfig-checker:4.1.0@sha256:497e2ac9684b4e4655b354931d2564b41444be894ec3b657e3df6e4d1fb69fe5 AS editorconfig-checker
