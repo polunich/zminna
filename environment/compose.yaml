@@ -38,7 +38,7 @@ x-cli: &cli
 # for the steps that build what a site loads the plugin with
 x-builder: &builder
   image: zminna-php:8.3
-  pull_policy: build
+  pull_policy: ${PHP_PULL_POLICY:-build}
   build:
     context: .
   working_dir: /app
@@ -182,11 +182,13 @@ services:
   # PHP_VERSION picks its version, 8.3 by default:
   # each run builds the image of that version again,
   # since Compose otherwise runs an image that it built once,
-  # whatever PHP_VERSION says
+  # whatever PHP_VERSION says.
+  # PHP_PULL_POLICY=never runs the image that `make image-load` loaded
+  # as it is, without a build
   php:
     profiles: [tools]
     image: zminna-php:${PHP_VERSION:-8.3}
-    pull_policy: build
+    pull_policy: ${PHP_PULL_POLICY:-build}
     build:
       context: .
       args:

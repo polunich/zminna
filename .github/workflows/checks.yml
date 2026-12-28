@@ -12,6 +12,15 @@ on:
 permissions:
   contents: read
 
+# each job may only read the cache of the repository,
+# but for the one that writes it
+cache-mode: read
+
+# the PHP of each job that names no other,
+# the lowest version that the plugin requires
+env:
+  PHP_VERSION: "8.3"
+
 # a pull request keeps only its latest run,
 # while each push to main keeps its own,
 # so that the messages of every push are checked
@@ -25,9 +34,16 @@ concurrency:
 # each action is pinned to the commit of its release,
 # which a tag could move away from.
 #
+# the image of PHP takes most of the time of a job to build,
+# so the cache of the repository keeps it for each version of PHP,
+# under a key of the files that it is built from:
+# its packages of Debian stay those of the day it was built.
+# a job loads the image that the cache holds, and builds one that it does not
+#
 # a job may run three times as long as its slowest run, to the next minute,
 # since a runner may be slower.
 # each run started from an empty Docker daemon, as a new runner does,
+# and built its images, as it does where the cache holds none,
 # on a machine the size of a GitHub-hosted runner of a private repository,
 # 2 CPUs and 8 GB
 jobs:
@@ -41,6 +57,20 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - &restore-image
+        id: image
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &image-cache
+          path: ${{ runner.temp }}/image.tar
+          key: >-
+            php-${{ env.PHP_VERSION }}-${{ hashFiles('environment/Dockerfile',
+            'environment/requirements.txt', 'environment/compose.yaml') }}
+      - &load-image
+        name: load the image of PHP
+        if: steps.image.outputs.cache-hit == 'true'
+        run: |
+          make image-load ARCHIVE="$RUNNER_TEMP/image.tar"
+          echo PHP_PULL_POLICY=never >> "$GITHUB_ENV"
       - name: check the files
         run: make check-files
       - name: check the messages
@@ -64,6 +94,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - *restore-image
+      - *load-image
       - run: make analyse
       - run: make style
       - run: make openapi-check
@@ -79,11 +111,23 @@ jobs:
         php: ["8.3", "8.6"]
     env:
       PHP_VERSION: ${{ matrix.php }}
+    # the one job that runs once on each version of PHP writes its image,
+    # on `main` alone, whose cache every branch reads,
+    # and before it runs any code of a package
+    cache-mode: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - *restore-image
+      - *load-image
+      - name: build the image of PHP for the cache
+        if: github.ref == 'refs/heads/main' && steps.image.outputs.cache-hit != 'true'
+        run: make image-save ARCHIVE="$RUNNER_TEMP/image.tar"
+      - if: github.ref == 'refs/heads/main' && steps.image.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *image-cache
       - run: make test
       - run: make test-tools
 
@@ -115,6 +159,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - *restore-image
+      - *load-image
       - if: matrix.wordpress == 'lowest'
         run: make lowest-wordpress
       - run: make test-integration
@@ -128,6 +174,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - *restore-image
+      - *load-image
       - run: make test-contract
 
   plugin-check:
@@ -139,4 +187,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - *restore-image
+      - *load-image
       - run: make plugin-check

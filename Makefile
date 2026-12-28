@@ -49,6 +49,17 @@ node_modules: package.json package-lock.json ## installs the packages of package
 	$(RUN) php npm ci
 	touch $@
 
+# the workflow of the checks keeps the image of PHP between its runs,
+# in the file that ARCHIVE names
+.PHONY: image-save
+image-save: ## builds the image of PHP and writes it to ARCHIVE.
+	$(COMPOSE) build php
+	docker save --output "$$ARCHIVE" "$$($(COMPOSE) config --images php)"
+
+.PHONY: image-load
+image-load: ## loads the image of PHP from ARCHIVE.
+	docker load --input "$$ARCHIVE"
+
 .PHONY: check-files
 check-files: vendor node_modules ## checks every file with the hooks of .pre-commit-config.yaml.
 	$(RUN) php pre-commit run --all-files

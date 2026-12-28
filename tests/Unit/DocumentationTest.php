@@ -54,6 +54,14 @@ final class DocumentationTest extends TestCase
     private const NPM_COMMANDS = ['ci'];
 
     /**
+     * the commands of Docker, beside `docker compose`,
+     * that the documentation and the recipes give,
+     * as the reference of Docker 29.8.1 names them
+     * (`docs/reference/commandline`)
+     */
+    private const DOCKER_COMMANDS = ['load', 'save'];
+
+    /**
      * the options of `docker compose` itself that take a value,
      * as the reference of Docker Compose 5.8.1 lists them (`docs/reference`)
      */
@@ -74,10 +82,19 @@ final class DocumentationTest extends TestCase
      * by command of Docker Compose, the options that take a value,
      * as the same reference lists them.
      * the service of `run` and of `exec` is the first word after their options,
-     * and the services of `up`, `stop` and `down`
+     * and the services of `build`, `up`, `stop` and `down`
      * are every word that is no option
      */
     private const COMPOSE_COMMAND_VALUE_OPTIONS = [
+        'build' => [
+            '--build-arg',
+            '--builder',
+            '--memory',
+            '-m',
+            '--provenance',
+            '--sbom',
+            '--ssh',
+        ],
         'down' => ['--rmi', '--timeout', '-t'],
         'exec' => ['--env', '-e', '--index', '--user', '-u', '--workdir', '-w'],
         'run' => [
@@ -222,7 +239,7 @@ final class DocumentationTest extends TestCase
         $profiles = [];
 
         foreach (self::commandsOf('docker') as $words) {
-            $call = self::composeCall($words);
+            $call = self::dockerCall($words);
             $services = [...$services, ...$call['services']];
             $profiles = [...$profiles, ...$call['profiles']];
         }
@@ -294,7 +311,7 @@ final class DocumentationTest extends TestCase
             ) {
                 $commands[] = $words;
                 $words = $words[0] === 'docker'
-                    ? self::composeCall($words)['containerCommand']
+                    ? self::dockerCall($words)['containerCommand']
                     : [];
             }
         }
@@ -304,7 +321,8 @@ final class DocumentationTest extends TestCase
 
     /**
      * the services and the profiles that a command of Docker Compose names,
-     * and the words of the command that it runs in a container
+     * and the words of the command that it runs in a container.
+     * the other commands of Docker name none of them
      *
      * @param list<string> $words
      *
@@ -314,8 +332,16 @@ final class DocumentationTest extends TestCase
      *     containerCommand: list<string>,
      * }
      */
-    private static function composeCall(array $words): array
+    private static function dockerCall(array $words): array
     {
+        if (in_array($words[1] ?? '', self::DOCKER_COMMANDS, true)) {
+            return [
+                'services' => [],
+                'profiles' => [],
+                'containerCommand' => [],
+            ];
+        }
+
         self::assertSame('compose', $words[1] ?? null, implode(' ', $words));
         $profiles = [];
         $i = 2;
