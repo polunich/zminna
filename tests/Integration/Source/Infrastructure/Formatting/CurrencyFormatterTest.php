@@ -332,7 +332,6 @@ final class CurrencyFormatterTest extends WordPressTestCase
     public function reportsTheNumberOfMoneyOutsideBothTranslationAndData(
     ): void {
         $formatter = self::formatter();
-        $reports = self::reportsOf('wp_trigger_error_run');
         $result = null;
 
         $errors = self::triggeredErrors(
@@ -348,13 +347,18 @@ final class CurrencyFormatterTest extends WordPressTestCase
         self::assertInstanceOf(Result::class, $result);
         self::assertSame("1,234.5\u{00A0}EUR", $result->value());
         self::assertSame(
-            [
-                CurrencyFormatter::class . '::format',
-                DecimalFormatter::class . '::text',
-            ],
-            array_column($reports->calls, 0),
+            [E_USER_NOTICE, E_USER_NOTICE],
+            array_column($errors, 'level'),
         );
-        self::assertCount(2, $errors);
+        self::assertStringContainsString(
+            'money in the locale arg shows as the number and the code',
+            $errors[0]['message'],
+        );
+        self::assertStringContainsString(
+            'numbers, dates and times in the locale arg show as in the locale'
+                . ' en_US',
+            $errors[1]['message'],
+        );
     }
 
     /**
@@ -440,23 +444,75 @@ final class CurrencyFormatterTest extends WordPressTestCase
         self::assertSame(Reason::ValueNotFormatted, $result->reason());
     }
 
+    /**
+     * the data of ICU hold `de_DE` and not `arg`
+     *
+     * @return iterable<string, array{Locale, bool}>
+     */
+    public static function localesOfTheText(): iterable
+    {
+        yield 'loaded by WordPress' => [
+            new Locale('arg', isLoadedByWordPress: true),
+            true,
+        ];
+        yield 'loaded by WordPress and of the data of ICU' => [
+            new Locale('de_DE', isLoadedByWordPress: true),
+            true,
+        ];
+        yield 'of the data of ICU' => [
+            new Locale('de_DE', isLoadedByWordPress: false),
+            true,
+        ];
+        yield 'of neither' => [
+            new Locale('arg', isLoadedByWordPress: false),
+            false,
+        ];
+    }
+
+    /**
+     * a text that fell back to the locale of WordPress
+     * is not in the one that was asked for
+     */
+    #[Test]
+    #[DataProvider('localesOfTheText')]
+    public function tellsWhetherItsTextIsInTheLocale(
+        Locale $locale,
+        bool $isLocalized,
+    ): void {
+        $formatter = self::formatter();
+        $result = null;
+
+        self::triggeredErrors(
+            static function () use ($formatter, $locale, &$result): void {
+                $result = $formatter
+                    ->format(new Formatting(self::money('1234.5', 'EUR'), [], $locale));
+            },
+        );
+
+        self::assertInstanceOf(Result::class, $result);
+        self::assertSame($isLocalized, $result->isLocalized());
+    }
+
     private static function formatter(): CurrencyFormatter
     {
         $icuLocales = new IcuLocales();
         $icuNumbers = new IcuNumbers();
         $coreLocale = self::coreLocale();
+        $wordPressNumbers
+            = new WordPressNumbers($icuLocales, $icuNumbers, $coreLocale);
         $failureReports = new WordPressFailureReports();
 
         return new CurrencyFormatter(
             new DecimalFormatter(
                 $icuLocales,
                 $icuNumbers,
-                new WordPressNumbers($icuLocales, $icuNumbers, $coreLocale),
+                $wordPressNumbers,
                 $coreLocale,
                 $failureReports,
             ),
             $icuLocales,
             $icuNumbers,
+            $wordPressNumbers,
             $failureReports,
         );
     }

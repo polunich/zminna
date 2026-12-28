@@ -7,13 +7,13 @@ namespace Polunich\Zminna\Tests\Integration\Source\Application\DependentObject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Source\Application\DependentObject\PostChangeTracker;
-use Polunich\Zminna\Tests\Integration\Source\Presentation\Hook\ChangeCallbacksTestCase;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
 /**
  * what is announced where a read of the database fails;
  * `PostChangeCallbacksTest` has the changes whose reads succeed
  */
-final class PostChangeTrackerTest extends ChangeCallbacksTestCase
+final class PostChangeTrackerTest extends AnnouncementTestCase
 {
     /**
      * the part of the SQL that reads the fields of a post

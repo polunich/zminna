@@ -19,7 +19,7 @@ interface Searchable
 {
     /**
      * at most `Search::count()` values of the parameter that the search names,
-     * each with a label in the language of the request, the best first;
+     * each with a label in the locale of the request, the best first;
      * none for a parameter that the source does not search
      *
      * @return list<Choice>

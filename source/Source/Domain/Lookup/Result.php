@@ -20,14 +20,29 @@ final readonly class Result
         private ?string $value,
         private ?object $typedValue,
         private ?Reason $reason,
+        private bool $isLocalized = false,
     ) {}
 
     /**
-     * a result with the value, as text in UTF-8 that is not escaped
+     * a result with the value, as text in UTF-8 that is not escaped.
+     * a translation plugin may translate it for the page
      */
     public static function withValue(string $value): self
     {
         return new self($value, null, null);
+    }
+
+    /**
+     * a result with a value made for the locale that was asked for,
+     * such as a number with its separators
+     * or a text that the source holds in that locale:
+     * text in UTF-8 that is not escaped.
+     * it is kept from a plugin that translates the finished page,
+     * where that plugin takes a list of texts to leave as they are
+     */
+    public static function withLocalizedValue(string $value): self
+    {
+        return new self($value, null, null, true);
     }
 
     /**
@@ -71,5 +86,26 @@ final readonly class Result
     public function reason(): ?Reason
     {
         return $this->reason;
+    }
+
+    /**
+     * whether the value is text made for the locale that was asked for
+     *
+     * @internal
+     */
+    public function isLocalized(): bool
+    {
+        return $this->isLocalized;
+    }
+
+    /**
+     * a result with the text in place of the value,
+     * localized where this one is
+     *
+     * @internal
+     */
+    public function withText(string $text): self
+    {
+        return new self($text, null, null, $this->isLocalized);
     }
 }

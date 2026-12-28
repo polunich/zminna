@@ -791,7 +791,7 @@ final class DisplayFilterCallbacksTest extends WordPressTestCase
      * through the filters of WPML, which other plugins answer too
      */
     #[Test]
-    public function showsTheValuesToATranslationPluginThatListsItsLanguages(
+    public function showsTheValuesToATranslationPluginThatListsItsLocales(
     ): void {
         $post = self::publish(
             ['post_title' => 't ' . InMemorySource::tag('quantity')],
@@ -3531,7 +3531,7 @@ final class DisplayFilterCallbacksTest extends WordPressTestCase
     /**
      * the automatic excerpt of the post,
      * trimmed after the number of characters
-     * as WordPress trims it in a language that counts characters
+     * as WordPress trims it in a locale where it does not count words
      */
     private static function excerptOfCharacters(
         \WP_Post $post,

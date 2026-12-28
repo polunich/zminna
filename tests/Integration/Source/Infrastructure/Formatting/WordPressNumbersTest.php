@@ -87,7 +87,7 @@ final class WordPressNumbersTest extends WordPressTestCase
             "1\u{A0}234\u{A0}567,50",
         ];
         yield 'neither' => ['id_ID', [], '1.234.567,50'];
-        yield 'neither, in the language of the defaults' => [
+        yield 'neither, in the locale of the defaults' => [
             'en_US',
             [],
             '1,234,567.50',

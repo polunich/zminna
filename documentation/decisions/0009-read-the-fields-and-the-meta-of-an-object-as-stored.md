@@ -11,7 +11,9 @@ that escape for HTML.
 ## decision
 
 a built-in source reads the fields that the class of the object declares, as stored, and the meta
-of `get_metadata()`.
+of `get_metadata()`. on a site of several locales the object may be the translation of the one
+that the tag names, and a stored text that holds its translations gives one of them
+([0021](0021-show-the-words-of-a-value-in-the-locale-of-the-page.md)).
 
 * an argument set is `id`, digits without a leading zero, and one of `field` or `meta`, a name; any
   other argument set gives `arguments_invalid`.

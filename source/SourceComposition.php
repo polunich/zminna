@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna;
 
 use Polunich\Zminna\Locale\Application\CoreLocale;
+use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
 use Polunich\Zminna\Shared\Application\CurrentHooks;
 use Polunich\Zminna\Shared\Application\ExtensionCalls;
 use Polunich\Zminna\Shared\Application\Lifecycle;
@@ -22,13 +23,15 @@ use Polunich\Zminna\Source\Application\Formatter;
 use Polunich\Zminna\Source\Application\InputCheck;
 use Polunich\Zminna\Source\Application\ObjectChange\MetaChangeTracker;
 use Polunich\Zminna\Source\Application\ObjectChange\ObjectAnnouncer;
-use Polunich\Zminna\Source\Application\ObjectChange\SuspendedChangeTracker;
+use Polunich\Zminna\Source\Application\ObjectChange\TranslationChangeTracker;
 use Polunich\Zminna\Source\Application\Reading\FormatResult;
 use Polunich\Zminna\Source\Application\Reading\PlaceholderReplacer;
 use Polunich\Zminna\Source\Application\Reading\Reader;
 use Polunich\Zminna\Source\Application\Reading\RequestData;
 use Polunich\Zminna\Source\Application\Registry\FormatterDeclarations;
 use Polunich\Zminna\Source\Application\Registry\RegisteredEntries;
+use Polunich\Zminna\Source\Application\Source;
+use Polunich\Zminna\Source\Application\SuspendedInvalidation\SuspendedChangeTracker;
 use Polunich\Zminna\Source\Application\ValueChange\AnnounceChange;
 use Polunich\Zminna\Source\Infrastructure\DependentObject\WordPressDirectDependents;
 use Polunich\Zminna\Source\Infrastructure\DependentObject\WordPressStoredPosts;
@@ -44,11 +47,12 @@ use Polunich\Zminna\Source\Infrastructure\Object\Comments;
 use Polunich\Zminna\Source\Infrastructure\Object\Posts;
 use Polunich\Zminna\Source\Infrastructure\Object\Terms;
 use Polunich\Zminna\Source\Infrastructure\Object\Users;
+use Polunich\Zminna\Source\Infrastructure\Object\WordPressObjects;
 use Polunich\Zminna\Source\Infrastructure\ObjectChange\WordPressCacheCleaning;
-use Polunich\Zminna\Source\Infrastructure\ObjectChange\WordPressPostIds;
 use Polunich\Zminna\Source\Infrastructure\ObjectChange\WordPressStoredMetaEntries;
-use Polunich\Zminna\Source\Infrastructure\ObjectChange\WordPressTermIds;
 use Polunich\Zminna\Source\Infrastructure\ObjectSource\ObjectSource;
+use Polunich\Zminna\Source\Infrastructure\SuspendedInvalidation\WordPressPostIds;
+use Polunich\Zminna\Source\Infrastructure\SuspendedInvalidation\WordPressTermIds;
 use Polunich\Zminna\Source\Infrastructure\WordPressCurrentUser;
 use Polunich\Zminna\Source\Infrastructure\WordPressFailureReports;
 use Polunich\Zminna\Source\Infrastructure\WordPressHooks;
@@ -96,6 +100,8 @@ final readonly class SourceComposition
 
     private WordPressDirectDependents $directDependents;
 
+    private ObjectTranslations $objectTranslations;
+
     public function __construct(
         Lifecycle $lifecycle,
         private Sites $sites,
@@ -115,6 +121,14 @@ final readonly class SourceComposition
         $this->directDependents = new WordPressDirectDependents(
             [$posts, $terms, $comments, $users],
         );
+        $this->objectTranslations = $localeComposition->objectTranslations;
+        $objectSource = fn(WordPressObjects $objects): Source
+            => new ObjectSource(
+                $objects,
+                $this->objectTranslations,
+                $this->wrongUseReports,
+                $this->failureReports,
+            );
         $registeredEntries = new RegisteredEntries(
             $lifecycle,
             $hooks,
@@ -122,10 +136,10 @@ final readonly class SourceComposition
             $this->wrongUseReports,
             $this->failureReports,
             [
-                new ObjectSource($posts, $this->wrongUseReports),
-                new ObjectSource($terms, $this->wrongUseReports),
-                new ObjectSource($comments, $this->wrongUseReports),
-                new ObjectSource($users, $this->wrongUseReports),
+                $objectSource($posts),
+                $objectSource($terms),
+                $objectSource($comments),
+                $objectSource($users),
             ],
             self::formatters(
                 $localeComposition->coreLocale,
@@ -150,6 +164,7 @@ final readonly class SourceComposition
             ),
             $formatResult,
             $localeComposition->pageLocale,
+            $localeComposition->translationPlugins,
             $sites,
             $this->failureReports,
             $placeholderReplacer,
@@ -189,6 +204,7 @@ final readonly class SourceComposition
     {
         $objectAnnouncer = new ObjectAnnouncer(
             $this->announceChange,
+            $this->objectTranslations,
             $this->failureReports,
         );
         $cacheCleaning = new WordPressCacheCleaning();
@@ -228,6 +244,9 @@ final readonly class SourceComposition
         ))->addHooks();
         (new PostTypeChangeCallbacks($postChangeTracker))->addHooks();
         (new AttachmentChangeCallbacks($postChangeTracker))->addHooks();
+        $this->objectTranslations->addChangeListener(
+            new TranslationChangeTracker($objectAnnouncer, $this->sites),
+        );
     }
 
     /**
@@ -274,10 +293,12 @@ final readonly class SourceComposition
         $icuLocales = new IcuLocales();
         $icuNumbers = new IcuNumbers();
         $icuDates = new IcuDates($icuNumbers);
+        $wordPressNumbers
+            = new WordPressNumbers($icuLocales, $icuNumbers, $coreLocale);
         $decimalFormatter = new DecimalFormatter(
             $icuLocales,
             $icuNumbers,
-            new WordPressNumbers($icuLocales, $icuNumbers, $coreLocale),
+            $wordPressNumbers,
             $coreLocale,
             $failureReports,
         );
@@ -299,6 +320,7 @@ final readonly class SourceComposition
                 $decimalFormatter,
                 $icuLocales,
                 $icuNumbers,
+                $wordPressNumbers,
                 $failureReports,
             ),
         ];

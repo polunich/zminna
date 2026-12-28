@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Tests;
 
-use PHPUnit\Framework\Assert;
-
 /**
  * a run of a program in a process of its own, to its end
  */
@@ -24,16 +22,22 @@ final readonly class Process
      * once one of them filled a pipe that the other does not read
      *
      * @param non-empty-list<string> $command
+     * @param array<string, string> $environment the variables
+     *        that the program gets besides those of the test
      */
     public static function run(
         array $command,
         string $input = '',
         ?string $directory = null,
+        array $environment = [],
     ): self {
         $inputFile = tmpfile();
         $errorFile = tmpfile();
-        Assert::assertIsResource($inputFile);
-        Assert::assertIsResource($errorFile);
+
+        if ($inputFile === false || $errorFile === false) {
+            throw new \RuntimeException('PHP made no temporary file.');
+        }
+
         fwrite($inputFile, $input);
         rewind($inputFile);
         $process = proc_open(
@@ -41,8 +45,13 @@ final readonly class Process
             [0 => $inputFile, 1 => ['pipe', 'w'], 2 => $errorFile],
             $pipes,
             $directory,
+            [...getenv(), ...$environment],
         );
-        Assert::assertIsResource($process);
+
+        if ($process === false) {
+            throw new \RuntimeException("PHP did not start {$command[0]}.");
+        }
+
         $output = stream_get_contents($pipes[1]);
         fclose($pipes[1]);
         $exitCode = proc_close($process);

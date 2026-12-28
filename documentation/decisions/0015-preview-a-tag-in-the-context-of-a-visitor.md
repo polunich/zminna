@@ -46,7 +46,9 @@ accepted.
 
 ## consequences
 
-* an author sees the value that a visitor in the locale sees, without a preview of the whole post.
+* an author sees the value that a visitor in the locale sees, without a preview of the whole post,
+  but for the words that a plugin translates in the finished page, which show untranslated
+  ([0021](0021-show-the-words-of-a-value-in-the-locale-of-the-page.md)).
 * a source and a formatter may read in a request of the admin, with the locale switched to that of
   the preview where WordPress translates it.
 * the results of a preview are remembered under its locale and its request data, so that no page in

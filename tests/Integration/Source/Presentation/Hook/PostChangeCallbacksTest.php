@@ -10,8 +10,9 @@ use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
 use Polunich\Zminna\Source\Infrastructure\ObjectChange\WordPressCacheCleaning;
 use Polunich\Zminna\Source\Presentation\Hook\PostChangeCallbacks;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
-final class PostChangeCallbacksTest extends ChangeCallbacksTestCase
+final class PostChangeCallbacksTest extends AnnouncementTestCase
 {
     /**
      * while a visitor sees a post,

@@ -60,6 +60,7 @@ final readonly class FormatResult
         }
 
         $formatted = $this->formatted(
+            $result,
             new Formatting($value, $tag->formatArguments(), $locale),
             $tag->format(),
         );
@@ -101,7 +102,7 @@ final readonly class FormatResult
         }
 
         // a callback may give a text that it kept with its placeholders
-        return Result::withValue(
+        return $formatted->withText(
             $this->placeholderReplacer->replace($filtered),
         );
     }
@@ -111,9 +112,14 @@ final readonly class FormatResult
      * through the formatter of the name that the tag gives,
      * through the formatter of the type of a typed value,
      * or as it is for a text without one
+     *
+     * @param Result $result the one whose value the formatting holds
      */
-    private function formatted(Formatting $formatting, ?string $format): Result
-    {
+    private function formatted(
+        Result $result,
+        Formatting $formatting,
+        ?string $format,
+    ): Result {
         $formatters = $this->registeredEntries->formatters() ?? [];
         $value = $formatting->value();
 
@@ -127,7 +133,7 @@ final readonly class FormatResult
 
         if (is_string($value)) {
             return $formatting->arguments() === []
-                ? Result::withValue($value)
+                ? $result
                 : Result::withoutValue(Reason::ArgumentsInvalid);
         }
 
@@ -197,7 +203,7 @@ final readonly class FormatResult
         $reason = $result->reason();
 
         if ($reason === null) {
-            return Result::withValue(
+            return $result->withText(
                 $this->placeholderReplacer->replace((string) $result->value()),
             );
         }

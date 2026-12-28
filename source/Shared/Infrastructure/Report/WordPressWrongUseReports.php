@@ -9,7 +9,7 @@ use Polunich\Zminna\Shared\Application\Report\WrongUseReports;
 
 /**
  * reports the wrong uses of a module, which words them,
- * in the language of the request, as WordPress words its own
+ * in the locale of the request, as WordPress words its own
  *
  * @internal
  *

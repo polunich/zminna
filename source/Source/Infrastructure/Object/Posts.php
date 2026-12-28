@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\Object;
 
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Shared\Domain\ObjectType;
+use Polunich\Zminna\Shared\Infrastructure\Database;
 use Polunich\Zminna\Source\Domain\Object\PostChange;
 
 /**
@@ -158,7 +159,7 @@ final readonly class Posts extends WordPressObjects
             return [];
         }
 
-        $parentIds = IdQuery::placeholders($postIds);
+        $parentIds = Database::placeholders($postIds);
 
         return IdQuery::ofPosts(
             "post_type = 'attachment' AND post_parent IN ({$parentIds})",

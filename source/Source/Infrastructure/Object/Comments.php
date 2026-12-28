@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\Object;
 
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Shared\Domain\ObjectType;
+use Polunich\Zminna\Shared\Infrastructure\Database;
 use Polunich\Zminna\Source\Domain\Object\PostChange;
 
 /**
@@ -109,8 +110,8 @@ final readonly class Comments extends WordPressObjects
             return [];
         }
 
-        $postIds = IdQuery::placeholders($change->postIds);
-        $privateTypes = IdQuery::placeholders(self::PRIVATE_TYPES);
+        $postIds = Database::placeholders($change->postIds);
+        $privateTypes = Database::placeholders(self::PRIVATE_TYPES);
 
         return IdQuery::ofComments(
             "comment_post_ID IN ({$postIds})"

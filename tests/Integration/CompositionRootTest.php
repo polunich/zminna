@@ -468,6 +468,77 @@ final class CompositionRootTest extends WordPressTestCase
         }
     }
 
+    #[Test]
+    public function showsThePostThatTranslatesTheNamedOne(): void
+    {
+        [$id] = self::postsGroupedByWpml('mug', 'Tasse');
+        add_filter('wpml_current_language', static fn(): string => 'de');
+        (new CompositionRoot())->compose();
+
+        $title = get_the_title(self::factory()->post->create([
+            'post_title' => "a ((zminna source=post id={$id} field=post_title /))",
+        ]));
+
+        self::assertSame('a Tasse', $title);
+    }
+
+    #[Test]
+    public function announcesBothPostsWhereATranslationIsAdded(): void
+    {
+        [$id, $germanId] = self::postsGroupedByWpml('mug', 'Tasse');
+        add_filter('wpml_current_language', static fn(): string => 'en');
+        (new CompositionRoot())->compose();
+        $announcements = new ActionSpy();
+        add_action(
+            'zminna_values_changed',
+            $announcements->record(...),
+            10,
+            2,
+        );
+
+        do_action('wpml_translation_update', [
+            'type' => 'insert',
+            'trid' => 7,
+            'element_id' => $germanId,
+            'element_type' => 'post_post',
+            'context' => 'post',
+        ]);
+
+        self::assertEqualsCanonicalizing(
+            [['post', [
+                new ArgumentSet(['id' => (string) $id]),
+                new ArgumentSet(['id' => (string) $germanId]),
+            ]]],
+            $announcements->calls,
+        );
+    }
+
+    /**
+     * WPML gives the term of the current locale for the ID of another one
+     * unless its filter says otherwise
+     */
+    #[Test]
+    public function readsATermThatWpmlWouldReplace(): void
+    {
+        self::addLanguagesOfWpml();
+        add_filter('wpml_current_language', static fn(): string => 'de');
+        add_filter('get_term', static function (\WP_Term $term): \WP_Term {
+            if (apply_filters('wpml_disable_term_adjust_id', false) !== true) {
+                $term->name = 'replaced';
+            }
+
+            return $term;
+        });
+        (new CompositionRoot())->compose();
+        $id = self::factory()->tag->create(['name' => 'mugs']);
+
+        $title = get_the_title(self::factory()->post->create([
+            'post_title' => "a ((zminna source=term id={$id} field=name /))",
+        ]));
+
+        self::assertSame('a mugs', $title);
+    }
+
     /**
      * an import may create posts this way
      */
@@ -521,7 +592,7 @@ final class CompositionRootTest extends WordPressTestCase
     #[Test]
     #[DataProvider('filtersOfPreservedWords')]
     #[RunInSeparateProcess]
-    public function keepsTheValuesShownFromTranslation(
+    public function keepsTheValuesWithoutWordsFromTranslation(
         string $name,
         string $filter,
     ): void {
@@ -532,17 +603,18 @@ final class CompositionRootTest extends WordPressTestCase
         $plugins[$name]();
         add_action(
             'zminna_register',
-            static fn(Registry $registry) => $registry
-                ->registerSource(new InMemorySource(['name' => 'rabbit 1'])),
+            static fn(Registry $registry) => $registry->registerSource(
+                new InMemorySource(['name' => 'rabbit', 'price' => '1.50']),
+            ),
         );
 
         CompositionRoot::zminna()->replace(
-            InMemorySource::tag('name'),
+            InMemorySource::tag('name') . InMemorySource::tag('price'),
             TextKind::Html,
         );
 
         self::assertSame(
-            ['brand', 'rabbit 1'],
+            ['brand', '1.50'],
             apply_filters($filter, ['brand']),
         );
     }
@@ -631,6 +703,47 @@ final class CompositionRootTest extends WordPressTestCase
         self::assertIsArray($callbacks);
 
         return $callbacks;
+    }
+
+    /**
+     * a post in english and the german one that translates it,
+     * grouped by filters that answer as those of WPML do
+     *
+     * @return array{int, int}
+     */
+    private static function postsGroupedByWpml(
+        string $title,
+        string $germanTitle,
+    ): array {
+        $ids = [
+            self::factory()->post->create(['post_title' => $title]),
+            self::factory()->post->create(['post_title' => $germanTitle]),
+        ];
+        self::addLanguagesOfWpml();
+        add_filter(
+            'wpml_element_trid',
+            static fn(mixed $trid, mixed $id): mixed
+                => in_array($id, $ids, true) ? 7 : $trid,
+            10,
+            2,
+        );
+        add_filter('wpml_get_element_translations', static fn(): array => [
+            'en' => (object) ['element_id' => $ids[0]],
+            'de' => (object) ['element_id' => $ids[1]],
+        ]);
+
+        return $ids;
+    }
+
+    /**
+     * has the filter of WPML give a site in english and german
+     */
+    private static function addLanguagesOfWpml(): void
+    {
+        add_filter('wpml_active_languages', static fn(): array => [
+            'en' => ['language_code' => 'en', 'default_locale' => 'en_US'],
+            'de' => ['language_code' => 'de', 'default_locale' => 'de_DE'],
+        ]);
     }
 
     /**

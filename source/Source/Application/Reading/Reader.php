@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Application\Reading;
 
 use Polunich\Zminna\Locale\Application\PageLocale;
+use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
+use Polunich\Zminna\Locale\Domain\Code;
 use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Shared\Application\RecursionGuard;
 use Polunich\Zminna\Shared\Application\RuntimeCache;
@@ -55,6 +57,7 @@ final class Reader
         private readonly RequestData $requestData,
         private readonly FormatResult $formatResult,
         private readonly PageLocale $pageLocale,
+        private readonly Plugins $translationPlugins,
         private readonly Sites $sites,
         private readonly FailureReports $failureReports,
         private readonly PlaceholderReplacer $placeholderReplacer,
@@ -446,8 +449,13 @@ final class Reader
             return $failedResults;
         }
 
+        $locale = Code::from($context->locale()->code());
+
         return array_map(
-            fn(Result $result): Result => $this->check($functionName, $result),
+            fn(Result $result): Result => $this->translated(
+                $this->check($functionName, $result),
+                $locale,
+            ),
             $results,
         );
     }
@@ -484,6 +492,22 @@ final class Reader
     }
 
     /**
+     * the result with the text of the locale, where the translation plugin
+     * of the site keeps the translations of a text in the text itself.
+     * a source has put a localized text into the locale already
+     */
+    private function translated(Result $result, Code $locale): Result
+    {
+        $text = $result->value();
+
+        return $text === null || $result->isLocalized()
+            ? $result
+            : Result::withValue(
+                $this->translationPlugins->textIn($locale, $text),
+            );
+    }
+
+    /**
      * the result with the values of the tags whose placeholders its text holds
      */
     private function withValues(Result $result): Result
@@ -492,7 +516,7 @@ final class Reader
 
         return $text === null
             ? $result
-            : Result::withValue($this->placeholderReplacer->replace($text));
+            : $result->withText($this->placeholderReplacer->replace($text));
     }
 
     /**

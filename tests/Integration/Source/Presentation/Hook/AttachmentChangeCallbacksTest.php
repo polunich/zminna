@@ -8,8 +8,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Source\Presentation\Hook\AttachmentChangeCallbacks;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
-final class AttachmentChangeCallbacksTest extends ChangeCallbacksTestCase
+final class AttachmentChangeCallbacksTest extends AnnouncementTestCase
 {
     /**
      * WordPress attaches and detaches the media of its library through SQL,

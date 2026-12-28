@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\Object;
 
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Domain\Object\PostChange;
 
 /**

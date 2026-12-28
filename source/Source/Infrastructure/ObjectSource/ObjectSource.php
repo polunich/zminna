@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\ObjectSource;
 
+use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
+use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Source\Application\Describable;
+use Polunich\Zminna\Source\Application\Report\Failure;
+use Polunich\Zminna\Source\Application\Report\FailureReports;
 use Polunich\Zminna\Source\Application\Report\WrongUse;
 use Polunich\Zminna\Source\Application\Report\WrongUseReports;
 use Polunich\Zminna\Source\Application\Source;
@@ -20,6 +25,9 @@ use Polunich\Zminna\Source\Infrastructure\Object\WordPressObjects;
 /**
  * a built-in source: a field or a meta key of an object of one type,
  * read as stored, by the arguments `id` and one of `field` and `meta`.
+ * where a translation plugin translates the object by other ones,
+ * the ID stands for all of them: the source reads the one of the locale,
+ * and the one of the ID where that gives no value.
  * it reads what a visitor who is not logged in sees,
  * unless the filter `zminna_is_object_value_readable` decides otherwise,
  * and never a sensitive value of WordPress
@@ -47,7 +55,9 @@ final readonly class ObjectSource implements Source, Describable
      */
     public function __construct(
         private WordPressObjects $objects,
+        private ObjectTranslations $objectTranslations,
         private WrongUseReports $wrongUseReports,
+        private FailureReports $failureReports,
     ) {
         $this->valueKinds = [
             new FieldValues($objects),
@@ -92,6 +102,7 @@ final readonly class ObjectSource implements Source, Describable
 
     public function results(Lookup $lookup): array
     {
+        $locale = Code::from($lookup->locale()->code());
         $targets = array_map($this->target(...), $lookup->argumentSets());
         $ids = [];
 
@@ -101,26 +112,83 @@ final readonly class ObjectSource implements Source, Describable
             }
         }
 
-        if ($ids !== []) {
-            $this->objects->prime(array_values($ids));
-        }
-
-        $objects = [];
-
-        foreach ($ids as $id) {
-            $object = $this->objects->object($id);
-
-            if ($object !== null) {
-                $objects[$id] = $object;
-            }
-        }
-
+        $translatedIds = $this->translatedIds($locale, array_values($ids));
+        $objects = $this->objects($locale, [...$ids, ...$translatedIds]);
         $publicIds = $this->objects->publicIds($objects);
 
         return array_map(
-            fn(?array $target): Result
-                => $this->result($target, $objects, $publicIds),
+            fn(?array $target): Result => $target === null
+                ? Result::withoutValue(Reason::ArgumentsInvalid)
+                : $this->translatedResult(
+                    $target,
+                    $translatedIds,
+                    $objects,
+                    $publicIds,
+                    $locale,
+                ),
             $targets,
+        );
+    }
+
+    /**
+     * the IDs of the objects that translate those of the IDs to the locale,
+     * by the ID that they translate.
+     * where the database fails to tell them, the objects of the IDs show,
+     * as they do where they have no translation
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, int>
+     */
+    private function translatedIds(Code $locale, array $ids): array
+    {
+        try {
+            return $this->objectTranslations
+                ->idsIn($locale, $this->objects->type(), $ids);
+        } catch (ObjectReadException $exception) {
+            $this->failureReports->reportOnce(
+                __METHOD__,
+                Failure::TranslationsUnread,
+                $this->name(),
+                $exception->getMessage(),
+            );
+
+            return [];
+        }
+    }
+
+    /**
+     * the objects that exist, by their ID,
+     * as `ObjectTranslations::readIn()` gives them for the locale
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, O>
+     */
+    private function objects(Code $locale, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $this->objects->prime($ids);
+
+        return $this->objectTranslations->readIn(
+            $locale,
+            $this->objects->type(),
+            function () use ($ids): array {
+                $objects = [];
+
+                foreach ($ids as $id) {
+                    $object = $this->objects->object($id);
+
+                    if ($object !== null) {
+                        $objects[$id] = $object;
+                    }
+                }
+
+                return $objects;
+            },
         );
     }
 
@@ -163,6 +231,48 @@ final readonly class ObjectSource implements Source, Describable
     }
 
     /**
+     * the value of the translation, or that of the object of the ID
+     * where there is no translation or it gives no value:
+     * it is not public, or has no such field or meta key
+     *
+     * @param array{
+     *     values: ObjectValues<O>,
+     *     id: int|null,
+     *     name: string,
+     * } $target
+     * @param array<int, int> $translatedIds the IDs of the translations,
+     *        by the ID of the object that they translate
+     * @param array<int, O> $objects the objects of the lookup, by ID
+     * @param array<int, true> $publicIds the IDs of the objects
+     *        that a visitor who is not logged in sees, as keys
+     */
+    private function translatedResult(
+        array $target,
+        array $translatedIds,
+        array $objects,
+        array $publicIds,
+        Code $locale,
+    ): Result {
+        $id = $target['id'];
+        $translatedId = $id === null ? null : ($translatedIds[$id] ?? null);
+
+        if ($translatedId !== null) {
+            $result = $this->result(
+                ['id' => $translatedId] + $target,
+                $objects,
+                $publicIds,
+                $locale,
+            );
+
+            if ($result->reason() === null) {
+                return $result;
+            }
+        }
+
+        return $this->result($target, $objects, $publicIds, $locale);
+    }
+
+    /**
      * the object first, then the decision, then the sensitive names,
      * then the value:
      * a refused name gives `Reason::ValueRefused`
@@ -172,20 +282,17 @@ final readonly class ObjectSource implements Source, Describable
      *     values: ObjectValues<O>,
      *     id: int|null,
      *     name: string,
-     * }|null $target
+     * } $target
      * @param array<int, O> $objects the objects of the lookup, by ID
      * @param array<int, true> $publicIds the IDs of the objects
      *        that a visitor who is not logged in sees, as keys
      */
     private function result(
-        ?array $target,
+        array $target,
         array $objects,
         array $publicIds,
+        Code $locale,
     ): Result {
-        if ($target === null) {
-            return Result::withoutValue(Reason::ArgumentsInvalid);
-        }
-
         $id = $target['id'];
         $object = $id === null ? null : ($objects[$id] ?? null);
 
@@ -204,7 +311,11 @@ final readonly class ObjectSource implements Source, Describable
             return Result::withoutValue(Reason::ValueRefused);
         }
 
-        $value = $values->value($object, $id, $name);
+        $value = $this->objectTranslations->readIn(
+            $locale,
+            $this->objects->type(),
+            static fn(): mixed => $values->value($object, $id, $name),
+        );
 
         if ($value === null) {
             return Result::withoutValue(Reason::ValueNotFound);
@@ -236,8 +347,9 @@ final readonly class ObjectSource implements Source, Describable
          *        who is not logged in sees the value in WordPress
          * @param string $source the name of the source: `post`, `term`,
          *        `comment` or `user`
-         * @param object $object the `WP_Post`, `WP_Term`,
-         *        `WP_Comment` or `WP_User` of the ID
+         * @param object $object the `WP_Post`, `WP_Term`, `WP_Comment`
+         *        or `WP_User` that the value is read from:
+         *        the one that the tag names, or its translation
          * @param string $argument the argument of the tag
          *        that names the value: `field` or `meta`
          * @param string $name the name of the field or the meta key

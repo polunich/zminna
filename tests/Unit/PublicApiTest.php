@@ -194,6 +194,7 @@ final class PublicApiTest extends TestCase
             'reason' => [],
             'typedValue' => [],
             'value' => [],
+            'withLocalizedValue' => ['value'],
             'withTypedValue' => ['value'],
             'withValue' => ['value'],
             'withoutValue' => ['reason'],
@@ -355,12 +356,14 @@ final class PublicApiTest extends TestCase
     /**
      * the filters of other plugins that the code applies as their API,
      * with the number of arguments that it passes:
-     * WPML documents its current language and its active languages
+     * WPML documents its languages and the groups of its elements
      * as filters to apply
      */
     private const PLUGIN_HOOKS = [
         'wpml_active_languages' => ['filter', 2],
         'wpml_current_language' => ['filter', 1],
+        'wpml_element_trid' => ['filter', 3],
+        'wpml_get_element_translations' => ['filter', 5],
     ];
 
     /**
@@ -379,26 +382,39 @@ final class PublicApiTest extends TestCase
     /**
      * the functions that add a callback to the hook that they name first,
      * with its kind: those of WordPress, in lower case,
-     * and `GuardedCallback`, by its class and its method
+     * and those of `ADDING_METHODS`
      */
     private const ADDING_FUNCTIONS = [
         'add_action' => 'action',
         'add_filter' => 'filter',
-        self::GUARDED_ADDING => 'filter',
+        'GuardedCallback::add' => 'filter',
+        'hookCallbacks->add' => 'filter',
     ];
 
-    private const GUARDED_ADDING = 'GuardedCallback::add';
+    /**
+     * the method of `GuardedCallback`, by its class,
+     * and that of `HookCallbacks`, by the name of every variable
+     * and property that holds one (see `misnamedHookCallbacks()`)
+     */
+    private const ADDING_METHODS = [
+        'GuardedCallback::add',
+        'hookCallbacks->add',
+    ];
 
     /**
      * the files that add callbacks to hooks whose names they compute:
-     * that of the words of the translation plugins, whose filters
-     * `OutputTranslationPlugin` gives, that of the display filters,
+     * those of the filters of the translation plugins,
+     * that of the posts of Bogo, which loops over the hooks of their meta,
+     * that of the display filters,
      * as `DisplayFilter` refuses the name of a hook of the public API,
-     * and that of `GUARDED_ADDING`, whose own calls name the hooks
+     * and those of `ADDING_METHODS`, whose own calls name the hooks
      */
     private const COMPUTED_HOOKS_FILES = [
+        'Locale/Infrastructure/TranslationPlugin/Bogo/PostGroups.php',
+        'Locale/Infrastructure/TranslationPlugin/ReadFilterValues.php',
         'Locale/Presentation/Hook/PreservedWordsCallbacks.php',
         'Shared/Presentation/Hook/GuardedCallback.php',
+        'Shared/Presentation/Hook/GuardedHookCallbacks.php',
         'Replacement/Presentation/Hook/DisplayFilterCallbacks.php',
     ];
 
@@ -564,6 +580,16 @@ final class PublicApiTest extends TestCase
     }
 
     /**
+     * a hook whose callback goes through an object of another name
+     * would miss in the hooks that the code adds callbacks to
+     */
+    #[Test]
+    public function namesEveryObjectThatAddsCallbacksAlike(): void
+    {
+        self::assertSame([], self::misnamedHookCallbacks());
+    }
+
+    /**
      * the hooks of the public API are told by their names,
      * since the name of a hook of an add-on may start with `zminna_` as well
      */
@@ -705,6 +731,8 @@ final class PublicApiTest extends TestCase
      * or where the literal text that starts the name
      * rules out the prefix `zminna_`, as a variable there does not.
      *
+     * a method of `ADDING_METHODS` is known by the name before it.
+     *
      * the functions are named only in direct calls:
      * an import under another name, a string that a caller calls
      * and a declaration of the same name would hide a hook.
@@ -721,10 +749,7 @@ final class PublicApiTest extends TestCase
         $calls = [];
 
         foreach (self::sourceFiles() as $file) {
-            $tokens = array_values(array_filter(
-                \PhpToken::tokenize((string) file_get_contents($file)),
-                static fn(\PhpToken $token): bool => !$token->isIgnorable(),
-            ));
+            $tokens = self::tokens($file);
 
             foreach ($tokens as $i => $token) {
                 $function = self::hookFunction($tokens, $i);
@@ -788,6 +813,93 @@ final class PublicApiTest extends TestCase
     }
 
     /**
+     * the places in `source/` where an object that adds callbacks
+     * may get another name than `hookCallbacks`,
+     * under which `hookCalls()` would miss its calls:
+     * a type before another variable or of a result, another import,
+     * a new object that is no argument with a comma after it,
+     * since a call of its method may follow a closing parenthesis,
+     * and a variable or a property that is neither an argument
+     * nor the object of `add()`
+     *
+     * @return list<string> each a file, a line and the name
+     */
+    private static function misnamedHookCallbacks(): array
+    {
+        $places = [];
+
+        foreach (self::sourceFiles() as $file) {
+            $tokens = self::tokens($file);
+
+            foreach ($tokens as $i => $token) {
+                if (self::hidesHookCallbacks($tokens, $i)) {
+                    $places[] = "{$file}:{$token->line}: {$token->text}";
+                }
+            }
+        }
+
+        return $places;
+    }
+
+    /**
+     * whether the token of the index opens such a place
+     *
+     * @param list<\PhpToken> $tokens
+     */
+    private static function hidesHookCallbacks(array $tokens, int $index): bool
+    {
+        $token = $tokens[$index];
+        $previous = $tokens[$index - 1] ?? null;
+        $next = array_pad(array_map(
+            static fn(\PhpToken $part): string => $part->text,
+            array_slice($tokens, $index + 1, 3),
+        ), 3, '');
+        $isArgument = in_array($next[0], [',', ')'], true);
+
+        if (in_array($token->text, ['hookCallbacks', '$hookCallbacks'], true)) {
+            return !$isArgument && array_slice($next, 0, 2) !== ['->', 'add'];
+        }
+
+        if (
+            !self::isTypeOfHookCallbacks($token)
+            || $previous?->is([T_CLASS, T_IMPLEMENTS, T_INTERFACE]) === true
+        ) {
+            return false;
+        }
+
+        if ($previous?->is(T_NEW) === true) {
+            return $next !== ['(', ')', ','];
+        }
+
+        return $next[0] !== ($previous?->is(T_USE) === true
+            ? ';'
+            : '$hookCallbacks');
+    }
+
+    /**
+     * whether the token names `HookCallbacks` or its implementation
+     */
+    private static function isTypeOfHookCallbacks(\PhpToken $token): bool
+    {
+        return $token->is([T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED])
+            && preg_match('~(?:^|\\\\)(?:Guarded)?HookCallbacks$~', $token->text)
+                === 1;
+    }
+
+    /**
+     * the tokens of the file but its spaces and comments
+     *
+     * @return list<\PhpToken>
+     */
+    private static function tokens(string $file): array
+    {
+        return array_values(array_filter(
+            \PhpToken::tokenize((string) file_get_contents($file)),
+            static fn(\PhpToken $token): bool => !$token->isIgnorable(),
+        ));
+    }
+
+    /**
      * whether the token is a string literal that follows `===`
      *
      * @param list<\PhpToken> $tokens
@@ -802,7 +914,7 @@ final class PublicApiTest extends TestCase
      * the function of `FIRING_FUNCTIONS` or `ADDING_FUNCTIONS`
      * that the token of the index names, as the constants name it:
      * one of WordPress as a name or as the text of a string literal,
-     * and `GuardedCallback::add` after its class
+     * and one of `ADDING_METHODS` after its class or its property
      *
      * @param list<\PhpToken> $tokens
      */
@@ -816,13 +928,17 @@ final class PublicApiTest extends TestCase
             T_DOUBLE_COLON,
         ]) === true) {
             $method = implode('', array_map(
-                static fn(\PhpToken $part): string => $part->text,
+                static fn(\PhpToken $part): string => ltrim($part->text, '$'),
                 array_slice($tokens, max($index - 2, 0), 3),
             ));
 
-            return strcasecmp($method, self::GUARDED_ADDING) === 0
-                ? self::GUARDED_ADDING
-                : null;
+            foreach (self::ADDING_METHODS as $addingMethod) {
+                if (strcasecmp($method, $addingMethod) === 0) {
+                    return $addingMethod;
+                }
+            }
+
+            return null;
         }
 
         $text = match (true) {

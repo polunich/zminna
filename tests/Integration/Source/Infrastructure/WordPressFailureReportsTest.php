@@ -141,6 +141,15 @@ final class WordPressFailureReportsTest extends WordPressTestCase
                 . ' which ones it reached: Table'
                 . ' &#039;&lt;b&gt;posts&lt;/b&gt;&#039; doesn&#039;t exist',
         ];
+        yield 'translations are not read' => [
+            Failure::TranslationsUnread,
+            ['<b>post</b>', "Table '<b>posts</b>' doesn't exist"],
+            'the tags of the source "&lt;b&gt;post&lt;/b&gt;" show the objects'
+                . ' of their IDs and not the translations of these, since the'
+                . ' database failed to tell which objects translate them:'
+                . ' Table &#039;&lt;b&gt;posts&lt;/b&gt;&#039; doesn&#039;t'
+                . ' exist',
+        ];
         yield 'numbers and dates fell back' => [
             Failure::NumbersAndDatesFellBack,
             ['<b>arg</b>', '<b>en_US</b>'],
@@ -210,7 +219,11 @@ final class WordPressFailureReportsTest extends WordPressTestCase
     public function reportsAsANoticeOnlyAPlainerFormOfTheValues(): void
     {
         self::assertSame(
-            [Failure::NumbersAndDatesFellBack, Failure::MoneyFellBack],
+            [
+                Failure::TranslationsUnread,
+                Failure::NumbersAndDatesFellBack,
+                Failure::MoneyFellBack,
+            ],
             array_values(array_filter(
                 Failure::cases(),
                 static fn(Failure $failure): bool => $failure->allowsValues(),
@@ -276,7 +289,7 @@ final class WordPressFailureReportsTest extends WordPressTestCase
      */
     #[Test]
     #[DataProvider('failures')]
-    public function wordsAFailureInTheLanguageOfTheSite(
+    public function wordsAFailureInTheLocaleOfTheSite(
         Failure $failure,
         array $arguments,
         string $message,

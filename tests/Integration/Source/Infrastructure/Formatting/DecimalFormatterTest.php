@@ -12,6 +12,7 @@ use Polunich\Zminna\Source\Domain\Description\Parameter;
 use Polunich\Zminna\Source\Domain\Formatting\Decimal;
 use Polunich\Zminna\Source\Domain\Formatting\Formatting;
 use Polunich\Zminna\Source\Domain\Lookup\Reason;
+use Polunich\Zminna\Source\Domain\Lookup\Result;
 use Polunich\Zminna\Source\Infrastructure\Formatting\DecimalFormatter;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuLocales;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumbers;
@@ -337,18 +338,17 @@ final class DecimalFormatterTest extends WordPressTestCase
         );
 
         self::assertSame('1,234.5', $result->value());
-        self::assertSame(
-            [[
-                'level' => E_USER_NOTICE,
-                'message' => DecimalFormatter::class . '::text(): numbers,'
-                    . ' dates and times in the locale arg show as in the locale en_US,'
-                    . ' since WordPress did not load arg for the request'
-                    . ' and the data of ICU of the extension intl do not hold'
-                    . ' it. a version of ICU that holds the locale shows them in'
-                    . ' the locale, and so does a translation of WordPress in it'
-                    . ' where determine_locale() gives the locale.',
-            ]],
-            $errors,
+        self::assertCount(1, $errors);
+        self::assertSame(E_USER_NOTICE, $errors[0]['level']);
+        self::assertStringEndsWith(
+            '(): numbers, dates and times in the locale arg'
+                . ' show as in the locale en_US,'
+                . ' since WordPress did not load arg for the request'
+                . ' and the data of ICU of the extension intl do not hold'
+                . ' it. a version of ICU that holds the locale shows them in'
+                . ' the locale, and so does a translation of WordPress in it'
+                . ' where determine_locale() gives the locale.',
+            $errors[0]['message'],
         );
         self::assertCount(1, $reports->calls);
     }
@@ -480,6 +480,51 @@ final class DecimalFormatterTest extends WordPressTestCase
         );
 
         self::assertSame('1,234.5', $result->value());
+    }
+
+    /**
+     * the data of ICU hold `de_DE` and not `arg`
+     *
+     * @return iterable<string, array{Locale, bool}>
+     */
+    public static function localesOfTheText(): iterable
+    {
+        yield 'loaded by WordPress' => [
+            new Locale('arg', isLoadedByWordPress: true),
+            true,
+        ];
+        yield 'of the data of ICU' => [
+            new Locale('de_DE', isLoadedByWordPress: false),
+            true,
+        ];
+        yield 'of neither' => [
+            new Locale('arg', isLoadedByWordPress: false),
+            false,
+        ];
+    }
+
+    /**
+     * a text that fell back to the locale of WordPress
+     * is not in the one that was asked for
+     */
+    #[Test]
+    #[DataProvider('localesOfTheText')]
+    public function tellsWhetherItsTextIsInTheLocale(
+        Locale $locale,
+        bool $isLocalized,
+    ): void {
+        $formatter = self::formatter();
+        $result = null;
+
+        self::triggeredErrors(
+            static function () use ($formatter, $locale, &$result): void {
+                $result = $formatter
+                    ->format(new Formatting('1234.5', [], $locale));
+            },
+        );
+
+        self::assertInstanceOf(Result::class, $result);
+        self::assertSame($isLocalized, $result->isLocalized());
     }
 
     private static function formatter(): DecimalFormatter

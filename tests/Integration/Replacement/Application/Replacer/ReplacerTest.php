@@ -256,7 +256,7 @@ final class ReplacerTest extends WordPressTestCase
     #[DataProvider('kinds')]
     public function recordsEachValueShownInBothForms(TextKind $textKind): void
     {
-        self::register(['k' => 'Tom & Jerry']);
+        self::register(['k' => '1 & 2']);
         $shownValues = new ShownValues(
             new Plugins([new TranslationPluginSpy()], Extensions::calls()),
         );
@@ -269,7 +269,7 @@ final class ReplacerTest extends WordPressTestCase
         );
 
         self::assertSame(
-            ['Tom & Jerry', 'Tom &amp; Jerry'],
+            ['1 & 2', '1 &amp; 2'],
             $shownValues->texts(),
         );
     }

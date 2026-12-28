@@ -7,6 +7,7 @@ namespace Polunich\Zminna\Tests\Unit\Locale\Application\TranslationPlugin;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Polunich\Zminna\Locale\Application\TranslationPlugin\MultilingualTextTranslationPlugin;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
 use Polunich\Zminna\Locale\Domain\Code;
@@ -107,6 +108,53 @@ final class PluginsTest extends TestCase
         );
     }
 
+    #[Test]
+    public function givesTheTextOfTheLocaleOutOfAMultilingualText(): void
+    {
+        $plugins = new Plugins(
+            [new MultilingualTextTranslationPluginFake()],
+            Extensions::calls(),
+        );
+
+        self::assertSame(
+            'Tasse',
+            $plugins->textIn(Code::from('de_DE'), 'en_US=mug&de_DE=Tasse'),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{list<TranslationPlugin>}>
+     */
+    public static function pluginsWithoutMultilingualTexts(): iterable
+    {
+        yield 'no plugin' => [[]];
+        yield 'plugin that is not active' => [
+            [new MultilingualTextTranslationPluginFake(isActive: false)],
+        ];
+        yield 'plugin after the active one' => [
+            [
+                new TranslationPluginSpy(),
+                new MultilingualTextTranslationPluginFake(),
+            ],
+        ];
+    }
+
+    /**
+     * @param list<TranslationPlugin> $translationPlugins
+     */
+    #[Test]
+    #[DataProvider('pluginsWithoutMultilingualTexts')]
+    public function leavesATextAsItIsWhereTheActivePluginKeepsNoTranslationsInIt(
+        array $translationPlugins,
+    ): void {
+        $plugins = new Plugins($translationPlugins, Extensions::calls());
+
+        self::assertSame(
+            'en_US=mug&de_DE=Tasse',
+            $plugins->textIn(Code::from('de_DE'), 'en_US=mug&de_DE=Tasse'),
+        );
+    }
+
     /**
      * each answer that the translation plugins are asked for,
      * with the calls that the active plugin gets for it
@@ -133,6 +181,11 @@ final class PluginsTest extends TestCase
             static fn(Plugins $plugins): ?array => $plugins->locales(),
             ['isActive', 'locales'],
         ];
+        yield 'text of a locale' => [
+            static fn(Plugins $plugins): string
+                => $plugins->textIn(Code::from('uk'), 'a'),
+            ['isActive', 'textIn'],
+        ];
     }
 
     /**
@@ -148,7 +201,7 @@ final class PluginsTest extends TestCase
         \Closure $answer,
         array $calls,
     ): void {
-        $plugin = new class implements TranslationPlugin {
+        $plugin = new class implements MultilingualTextTranslationPlugin {
             /**
              * whether the call stack showed each call, by its method
              *
@@ -175,6 +228,13 @@ final class PluginsTest extends TestCase
                 $this->shown[__FUNCTION__] = ExtensionCallStack::showsACall();
 
                 return null;
+            }
+
+            public function textIn(Code $locale, string $text): string
+            {
+                $this->shown[__FUNCTION__] = ExtensionCallStack::showsACall();
+
+                return $text;
             }
         };
 

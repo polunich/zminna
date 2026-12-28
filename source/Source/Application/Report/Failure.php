@@ -91,6 +91,13 @@ enum Failure implements SharedFailure
     case DatabaseFailed;
 
     /**
+     * values show without their translations:
+     * the database failed at a read of the objects that translate others;
+     * the name of the source, and the message of the database
+     */
+    case TranslationsUnread;
+
+    /**
      * numbers and dates show as in the locale of WordPress:
      * WordPress did not load their locale for the request,
      * and ICU gives no data for it;
@@ -107,7 +114,9 @@ enum Failure implements SharedFailure
     public function allowsValues(): bool
     {
         return match ($this) {
-            self::NumbersAndDatesFellBack, self::MoneyFellBack => true,
+            self::TranslationsUnread,
+            self::NumbersAndDatesFellBack,
+            self::MoneyFellBack => true,
             default => false,
         };
     }

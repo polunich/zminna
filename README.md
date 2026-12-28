@@ -127,6 +127,14 @@ refuses `user_login`, `user_pass`, `user_email` and `user_activation_key`; `post
 `comment_agent`. every source refuses a value that is an array or an object too. the decision rests
 on the object and the name, never on the reader.
 
+where a translation plugin gives each locale a post or a term of its own, the `id` stands for the
+object and its translations: a tag with the ID of an English post shows the title of the German one
+on a German page, and the same tag works in both. it shows the object of its `id` where that has no
+translation to the locale of the page, and where the translation has no value to show: it is not
+public, such as a draft, or has no such field or meta key. an empty text is a value (see
+[locales](#locales)). where the database fails to tell the translations, the tag shows the object of
+its `id`, and the failure is reported once in a request through `wp_trigger_error()`.
+
 ### where a value shows
 
 zminna replaces the tags in the title, the content and the excerpt of posts where WordPress passes
@@ -199,7 +207,7 @@ name, or a text that PHP prints by itself: the code that writes it passes it to
 
 a placeholder gives no value, which is reported, where:
 
-* it is cut, as the automatic excerpt may cut it in a language whose excerpts WordPress counts in
+* it is cut, as the automatic excerpt may cut it in a locale whose excerpts WordPress counts in
   characters, or it is changed or signed with other keys. it shows nothing where a reader sees text.
   after the secret keys change, or after an update of zminna that writes a tag into its placeholder
   another way, a kept text shows its values again once its cache is rebuilt.
@@ -440,9 +448,12 @@ add_action(
   code flushes the cache of WordPress. a process that shows the tags of many posts, such as one that
   indexes them for a search, calls `wp_cache_flush_runtime()` between the parts of its work: it
   frees these results as well, and the values of tags are read anew.
-* a result holds a value or the reason that there is none. a value is text in UTF-8, which a tag
-  shows as it is, or a typed value, which a formatter turns into text (see
-  [formatters](#formatters)).
+* a result holds a value or the reason that there is none. a value is text in UTF-8, or a typed
+  value, which a formatter turns into text (see [formatters](#formatters)). `Result::withValue()`
+  takes a text as the source holds it, which the translation plugin of the site may translate for
+  the page. `Result::withLocalizedValue()` takes a text that the source has made for the locale of
+  the lookup, as from translations of its own: zminna keeps it from the translation of the finished
+  page, where the plugin takes a list of texts to leave as they are (see [locales](#locales)).
 * every argument set gets the reason `source_failed` when the source throws or returns anything but
   one `Result` for each. a single one gets it when its result holds a text that is no UTF-8, or a
   reason that a source may not give: `source_not_registered`, `formatter_not_registered`,
@@ -461,7 +472,7 @@ add_action(
 * `description()` gives a label, the parameters and the parameter sets, each a set of arguments that
   a tag may give together. a parameter has a label and, where the source takes a closed list of
   values, its choices. a parameter set names the parameters that it requires and the optional ones.
-  the labels are in the language of the request, through the text domain of the plugin. no tag gives
+  the labels are in the locale of the request, through the text domain of the plugin. no tag gives
   a source an argument named `source`, `format` or with the prefix `format_`: a source that
   describes a parameter of such a name is listed without its description, which is reported through
   `wp_trigger_error()`.
@@ -527,7 +538,7 @@ the built-in formatters round a value on its digits, never through a float.
   `datetime` joins the two as WordPress joins the date and the time of a comment, in the words of
   its translation; where the site leaves one of the two formats empty, the other one stands alone.
   in another locale the data of ICU give the names and the digits, and in place of the formats of
-  the site, which belong to its language, the long date of the locale, its time in hours and
+  the site, which belong to its locale, the long date of the locale, its time in hours and
   minutes, or both, joined as the locale joins them.
 
   `format_pattern` sets another format for each of the three, in the letters of the date format of
@@ -617,12 +628,14 @@ $registry->registerFormatter(new AgeFormatter());
 * `types()` names the classes and interfaces of the typed values that the formatter takes; a
   formatter that a tag names takes text as well, as `Formatting::value()` gives it.
 * `description()` gives the label and the parameters, each a `Parameter` with an optional list of
-  `Choice` values, by their names without `format_`; the labels are in the language of the
+  `Choice` values, by their names without `format_`; the labels are in the locale of the
   request, through the text domain of the plugin.
 * `format()` gets the value, the `format_` arguments and the locale, a `Locale` that tells whether
   WordPress loaded it for the request: where it did not, `wp_date()` and the translations of the
-  plugin give another language. each formatter is asked for its types and its description once in a
-  request.
+  plugin give another locale. so the formatter above gives its text by `Result::withValue()`, and
+  a plugin that translates the finished page still translates `5 years`. one that writes the text in
+  the locale in every case, as the built-in ones do, gives it by `Result::withLocalizedValue()`.
+  each formatter is asked for its types and its description once in a request.
 
 ## locales
 
@@ -652,22 +665,25 @@ of a locale gives it as WordPress and ICU write it, whichever way the locale was
 text, that is reported once in a request through `wp_trigger_error()`, and the values show as in
 `en_US`.
 
-| plugin | locale of the page | locales of the site |
-| --- | --- | --- |
-| Polylang | WordPress | its languages |
-| TranslatePress | WordPress | its published languages |
-| Bogo | WordPress | its available locales |
-| WP Multilang | WordPress | its languages |
-| WPGlobus | WordPress | its enabled languages |
-| Weglot | its current language | the original language and the public destination ones |
-| GTranslate, paid plans | the request header `X-GT-Lang` | none: the filter `zminna_locales` |
-| WPML | its current language | its active languages |
+| plugin | locale of the page | locales of the site | words of a value |
+| --- | --- | --- | --- |
+| Polylang | WordPress | those of the plugin | the post or the term that translates |
+| TranslatePress | WordPress | the published ones | translated in the page |
+| Bogo | WordPress | the available ones | the post that translates; names of terms |
+| WP Multilang | WordPress | the enabled ones | out of the text |
+| WPGlobus | WordPress | the enabled ones | out of the text |
+| Weglot | Weglot | that of the site, the public destinations | translated in the page |
+| GTranslate, paid plans | header `X-GT-Lang` | none: `zminna_locales` | translated in the page |
+| WPML | WPML | the active ones | the post or the term that translates |
 
-the first active plugin in the order of the table answers. where it gives no locale or no list, the
-next layer answers; Weglot without a list of destination languages gives the original one alone. a
-site of GTranslate names its locales, which WordPress does not translate, but none that the list
-holds already, such as that of an installed core translation. each has the code that its page has in
-`X-GT-Lang`, such as `zh_CN` for `zh-CN`, but `he` for `iw` and `jv` for `jw`, the codes of ISO 639:
+the tests run the first seven. WPML is a paid plugin, so they run stand-ins for its hooks, written
+after its documentation and, for the two that it does not document, `wpml_translation_update` and
+`wpml_disable_term_adjust_id`, after the code of its version 4.6.13. the first active plugin in the
+order of the table answers. where it gives no locale or no list, the next layer answers; Weglot
+without a list of its destinations gives the locale of the site alone. a site of GTranslate names
+its locales, which WordPress does not translate, but none that the list holds already, such as that
+of an installed core translation. each has the code that its page has in `X-GT-Lang`, such as
+`zh_CN` for `zh-CN`, but `he` for `iw` and `jv` for `jw`, the codes of ISO 639:
 
 ```php
 use Polunich\Zminna\Locale\Domain\SiteLocale;
@@ -687,28 +703,61 @@ is one of the locales of the site; with another code the values show in the loca
 among the locales of the site the sender of a request chooses, on the free plan of GTranslate as
 well, where no server of GTranslate sends the header.
 
-Weglot, TranslatePress and GTranslate translate the text of a page after WordPress renders it, and
-see a value as text of the original language, while it is in the language of the page already:
+a text that a source gives by `Result::withValue()`, such as the title of a post, shows in the
+locale of the page the way the plugin keeps its translations:
 
-* Weglot: zminna adds each value that it shows, as text and as HTML, to the words that Weglot
-  preserves, so that it does not translate the value. Weglot translates a sentence with a mark in
-  place of each such word, numbered from the start of the page, so a sentence with a changed value
-  stays the same text for it only while as many preserved words stand before the sentence. Weglot
-  preserves such a word wherever the same text stands on the page, and only in HTML: a value in a
-  response of JSON goes to its translation. Weglot matches all the words of a page by one pattern of
-  PCRE, which holds about 1,000 values of 30 Latin letters each: the shortest values are added
-  first, as many as the pattern holds, and the number of the others, which go to the translation of
-  Weglot, is reported once in a request through `wp_trigger_error()`.
-* TranslatePress: zminna adds each value to the words that its machine translation excludes. its
+* Polylang, Bogo and WPML give each locale a post or a term of its own, and those that translate
+  each other are a translation group: the built-in sources read the one of the locale of the page
+  (see [built-in sources](#built-in-sources)). Bogo groups posts alone and translates the names of
+  terms.
+* WP Multilang and WPGlobus keep every translation in one text, as in
+  `{:en}Blue mug{:}{:de}Blaue Tasse{:}`: the text of the locale of the page is taken out of the
+  value of any source, before a formatter gets it. for a missing one it is what the plugin
+  shows: the text of the default locale, or nothing where WP Multilang is set so.
+* Weglot, TranslatePress and GTranslate translate the finished page, and with it the words of its
+  values.
+
+a translation group holds the posts that the plugin puts into it. with Polylang and Bogo an author
+who publishes posts of their own, and may not edit those of others, can still make one of them the
+translation of a post of someone else: the tags with the `id` of that post then show the title of
+this one on the pages in its locale, wherever they stand. a site that does not leave this to every
+author refuses the posts of those who may not edit the posts of others, and the tags show the post
+of their `id`. a tag that names such a post itself, or a post without an author, then shows no
+value:
+
+```php
+add_filter(
+    'zminna_is_object_value_readable',
+    static fn(bool $isReadable, string $source, object $object): bool => $isReadable
+        && (!$object instanceof WP_Post
+            || user_can((int) $object->post_author, 'edit_others_posts')),
+    10,
+    3,
+);
+```
+
+a value that is localized, such as `1.234,50 $` of the formatter `currency`, is in the locale of
+the page before a plugin translates that page. so zminna keeps it from the translation, and with it
+each text without a letter, such as a stored `1234.5`:
+
+* Weglot: zminna adds these values, as text and as HTML, to the words that Weglot preserves. Weglot
+  translates a sentence with a mark in place of each such word, numbered from the start of the page,
+  so a sentence with a changed value stays the same text for it only while as many preserved words
+  stand before the sentence. Weglot preserves such a word wherever the same text stands on the page,
+  and only in HTML: a value in a response of JSON goes to its translation. Weglot matches all the
+  words of a page by one pattern of PCRE, which holds about 1,000 values of 30 Latin letters each:
+  the shortest values are added first, as many as the pattern holds, and the number of the others,
+  which go to the translation of Weglot, is reported once in a request through `wp_trigger_error()`.
+* TranslatePress: zminna adds these values to the words that its machine translation excludes. its
   own translations take a sentence with a changed value for a new text; an element with the
   attribute `data-no-translation` keeps a tag out of them.
 * GTranslate: an element of the class `notranslate` keeps a tag from its translation. while
   GTranslate is active, each page and each response of the REST API names `X-GT-Lang` in its header
   `Vary`, the routes under `zminna/v1` beside the `Accept` that their contract declares, so that a
-  cache keeps each language apart. a cache that ignores `Vary` gives a page in one language to the
+  cache keeps each locale apart. a cache that ignores `Vary` gives a page in one locale to the
   visitors of another, so such a cache needs `X-GT-Lang` in its key.
 * the free widget of GTranslate and Google Language Translator translate the page in the browser,
-  which sends the site no language, so the values show in the original language.
+  which names no locale to the site, so the values show in the locale of the site.
 
 ## display filters
 
@@ -910,9 +959,11 @@ $findings = zminna()->findTags($content, TextKind::Html, PositionEncoding::Utf16
   the source needs, scalars under the keys that `sources()` lists; they stand in place of those of
   `zminna_request_data`, also under a key that a site derives itself, as from a session. for a
   locale that WordPress translates, the value is read and formatted inside `switch_to_locale()`, and
-  for another as on a page in it, without a switch. it gives the value as text that is not escaped,
-  whether or not the request keeps its tags. a locale that is none of the locales of the site is
-  reported with the codes of the locales of the site.
+  for another as on a page in it, without a switch. a plugin that translates the finished page, such
+  as Weglot, has no part in a preview, so the words that it would translate show untranslated. the
+  preview gives the value as text that is not escaped, whether or not the request keeps its tags. a
+  locale that is none of the locales of the site is reported with the codes of the locales of the
+  site.
 * `findTags()` gives a `Finding` for each self-closing, opening and closing tag, and for each text
   that starts as a tag and is none, in the order of the text. no source is read to find them. a
   finding holds:
@@ -953,7 +1004,7 @@ tag, is reported through `_doing_it_wrong()` for the method of `Zminna` that was
 * the other methods give an empty list.
 
 no source is read before the end of `init`, since plugins and the theme register sources, load their
-languages and narrow the attributes up to it. an earlier call that needs a source, the locales or
+locales and narrow the attributes up to it. an earlier call that needs a source, the locales or
 the attributes is a wrong use: `replace()` leaves the tags as written, `replacePlaceholders()` gives
 each tag back in place of its placeholder, `tagPreview()` gives null, and `findTags()` of HTML and
 the methods that list something give an empty list. while WordPress still includes the plugins,
@@ -1110,7 +1161,8 @@ not hold is left out and reported as well.
 * `zminna_value_text`: changes the text of a value after its formatter, before it is escaped. it
   gets the text, the value that the source gave, as text or typed, the name of the source, the
   `ArgumentSet` of the tag and the `Locale`, and returns a string in UTF-8, an empty one to show the
-  fallback.
+  fallback. a text that was localized counts as localized after it, and any other as one that a
+  plugin may translate (see [locales](#locales)).
 * `zminna_tag_unresolved`: fires for each tag without a value where a text would show one, once for
   the same tag in a text or in data, for a site that logs them. a listener may show a text that
   holds the tag, such as the title of its post: that text comes with the values of its other tags,
@@ -1122,21 +1174,25 @@ not hold is left out and reported as well.
   argument sets of the change, or `null` for every value of the source, so that a plugin or a theme
   drops what it cached. it fires for each change that a plugin announces through the service and for
   each change of the built-in sources, several times for one of many objects, such as the comments
-  of a post, each time with a part of them; a plugin never fires it. a change that a plugin makes
-  through SQL fires it once the plugin cleans the cache of the object, as with `clean_post_cache()`,
-  and for that object alone, not for those whose visibility follows it, such as its comments. while
-  `wp_suspend_cache_invalidation()` suspends that cleaning, as in an import, it fires for each post
-  and term that WordPress creates, updates or deletes, for the children of a deleted one, which take
-  its parent, and for the posts that pass to another author as WordPress deletes their author or
-  removes the author from a site. it does not fire for a type that `set_post_type()` writes
-  meanwhile, nor for media that the media library attaches or detaches. where a read of the database
-  fails that would tell which objects a change of a built-in source reached, it fires with `null`
-  for each source that the change may have reached, and the failure is reported once in a request
-  through `wp_trigger_error()`.
+  of a post, each time with a part of them; a plugin never fires it. a change of a post or a term
+  names its translations as well, since a tag of one shows another, and a change of a translation
+  group names the objects that were in it and those that are. for the names of terms that Bogo
+  translates it fires with `null` as the page of Bogo saves them, and not for a file of names that
+  code writes. a change that a plugin makes through SQL fires it once the plugin cleans the cache of
+  the object, as with `clean_post_cache()`, and for that object alone, not for those whose
+  visibility follows it, such as its comments. while `wp_suspend_cache_invalidation()` suspends that
+  cleaning, as in an import, it fires for each post and term that WordPress creates, updates or
+  deletes, for the children of a deleted one, which take its parent, and for the posts that pass to
+  another author as WordPress deletes their author or removes the author from a site. it does not
+  fire for a type that `set_post_type()` writes meanwhile, nor for media that the media library
+  attaches or detaches. where a read of the database fails that would tell which objects a change of
+  a built-in source reached, it fires with `null` for each source that the change may have reached,
+  and the failure is reported once in a request through `wp_trigger_error()`.
 * `zminna_is_object_value_readable`: whether a built-in source reads a field or a meta key of an
   object. it gets the default decision, the name of the source, the `WP_Post`, `WP_Term`,
   `WP_Comment` or `WP_User`, the argument that names the value, `field` or `meta`, and the name, and
-  returns a boolean. a site may open a key that another plugin keeps public, or refuse what
+  returns a boolean. where a tag may show a translation of its object, it decides on each of the two
+  by itself. a site may open a key that another plugin keeps public, or refuse what
   WordPress shows. the decision must not depend on the visitor, such as on whether the visitor is
   logged in, or a cache of pages serves the values of one visitor to another.
 * `zminna_text_attributes`: the attributes of an element whose quoted value shows a value. a site

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Presentation\Hook;
 
 use Polunich\Zminna\Shared\Application\Sites;
+use Polunich\Zminna\Shared\Domain\ObjectIds;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedCallback;
-use Polunich\Zminna\Shared\Presentation\Hook\HookArguments;
 use Polunich\Zminna\Source\Application\ObjectChange\MetaChangeTracker;
 use Polunich\Zminna\Source\Application\ObjectChange\ObjectAnnouncer;
 use Polunich\Zminna\Source\Application\ObjectChange\ValuesBySite;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
 
 /**
  * announces the objects of WordPress that change, with their meta,
@@ -139,12 +139,12 @@ final class ObjectChangeCallbacks
         mixed $objectId,
         mixed $metaKey,
     ): void {
-        $id = HookArguments::id($objectId);
+        $id = ObjectIds::idFrom($objectId);
 
         if ($id !== null && is_string($metaKey)) {
             $this->metaChangeTracker->announceChange(
                 $type,
-                HookArguments::id($metaId),
+                ObjectIds::idFrom($metaId),
                 $id,
                 $metaKey,
             );
@@ -186,7 +186,7 @@ final class ObjectChangeCallbacks
             return;
         }
 
-        $id = HookArguments::id($objectId);
+        $id = ObjectIds::idFrom($objectId);
 
         if ($id !== null && is_string($metaKey)) {
             $this->objectAnnouncer->announceMeta($type, [[$id, $metaKey]]);
@@ -204,7 +204,7 @@ final class ObjectChangeCallbacks
         mixed $metaId,
         mixed $metaKey,
     ): mixed {
-        $id = HookArguments::id($metaId);
+        $id = ObjectIds::idFrom($metaId);
 
         if ($id !== null && is_string($metaKey)) {
             $this->metaChangeTracker->beginRename($type, $id, $metaKey);
@@ -223,7 +223,7 @@ final class ObjectChangeCallbacks
     private function announceObjectChange(ObjectType $type, mixed $ids): void
     {
         $this->objectAnnouncer
-            ->announceObjects($type, HookArguments::ids($ids));
+            ->announceObjects($type, ObjectIds::idsFrom($ids));
     }
 
     /**

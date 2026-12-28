@@ -7,8 +7,8 @@ namespace Polunich\Zminna\Tests\Unit\Source\Application\DependentObject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Application\DependentObject\DependentObjects;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
 use Polunich\Zminna\Source\Domain\Object\PostChange;
 
 final class DependentObjectsTest extends TestCase

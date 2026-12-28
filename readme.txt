@@ -93,11 +93,13 @@ yes: a plugin or a theme adds a filter that shows a text, such as `widget_title`
 = does zminna work with a translation plugin? =
 
 yes: the values show in the locale of each page with Polylang, WPML, TranslatePress, Bogo, WP
-Multilang, WPGlobus, Weglot and the paid plans of GTranslate. the values are kept out of the machine
-translation of Weglot and TranslatePress, since they are in the language of the page already.
+Multilang, WPGlobus, Weglot and the paid plans of GTranslate. a tag that names a post or a term
+shows its translation where the plugin has one. Weglot, TranslatePress and GTranslate translate
+the words of a value with the rest of the page. a number, a date or a price that zminna has
+formatted for the locale is kept from Weglot and from the machine translation of TranslatePress.
 another plugin gives the locale of the page and the locales of the site through the filters
 `zminna_page_locale` and `zminna_locales`. a page that the browser translates, as the free widget of
-GTranslate does, shows its values in the original language. a site of GTranslate names its locales
+GTranslate does, shows its values in the locale of the site. a site of GTranslate names its locales
 through `zminna_locales`: the values follow only a locale that the site has.
 
 = can an author preview a tag before a visitor sees it? =

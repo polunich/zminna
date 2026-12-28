@@ -6,23 +6,33 @@ namespace Polunich\Zminna\Tests\Integration\Source\Infrastructure\ObjectSource;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
+use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
+use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
+use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Shared\Application\ObjectReadException;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Application\Describable;
 use Polunich\Zminna\Source\Application\Source;
 use Polunich\Zminna\Source\Domain\Description\Parameter;
 use Polunich\Zminna\Source\Domain\Description\ParameterSet;
 use Polunich\Zminna\Source\Domain\Lookup\ArgumentSet;
+use Polunich\Zminna\Source\Domain\Lookup\Context;
 use Polunich\Zminna\Source\Domain\Lookup\Lookup;
 use Polunich\Zminna\Source\Domain\Lookup\Reason;
 use Polunich\Zminna\Source\Domain\Lookup\Result;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
 use Polunich\Zminna\Source\Infrastructure\Object\Comments;
 use Polunich\Zminna\Source\Infrastructure\Object\Posts;
 use Polunich\Zminna\Source\Infrastructure\Object\Terms;
 use Polunich\Zminna\Source\Infrastructure\Object\Users;
 use Polunich\Zminna\Source\Infrastructure\ObjectSource\ObjectSource;
+use Polunich\Zminna\Source\Infrastructure\WordPressFailureReports;
 use Polunich\Zminna\Source\Infrastructure\WordPressWrongUseReports;
+use Polunich\Zminna\Tests\Extensions;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
+use Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation\ObjectReadTranslationPluginFake;
+use Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation\ObjectTranslationPluginSpy;
 
 final class ObjectSourceTest extends WordPressTestCase
 {
@@ -928,6 +938,194 @@ final class ObjectSourceTest extends WordPressTestCase
         );
     }
 
+    #[Test]
+    #[DataProvider('fields')]
+    public function readsTheObjectThatTranslatesTheNamedOne(
+        ObjectType $type,
+        string $field,
+        string $value,
+    ): void {
+        $id = self::createObject($type, $field, 'the original');
+        $germanId = self::createObject($type, $field, $value);
+        $source = self::source($type, new ObjectTranslationPluginSpy(
+            [['en_US' => $id, 'de_DE' => $germanId]],
+            $type,
+        ));
+        $results = static fn(string $locale): array => $source->results(
+            self::lookupIn($locale, self::field($id, $field)),
+        );
+
+        self::assertEquals([Result::withValue($value)], $results('de_DE'));
+        self::assertEquals(
+            [Result::withValue('the original')],
+            $results('en_US'),
+        );
+        self::assertEquals(
+            [Result::withValue('the original')],
+            $results('uk'),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(int): mixed}>
+     */
+    public static function translationsWithoutAValue(): iterable
+    {
+        yield 'not public' => [
+            static fn(int $id): int => wp_update_post(
+                ['ID' => $id, 'post_status' => 'draft'],
+            ),
+        ];
+        yield 'gone' => [static fn(int $id): mixed => wp_delete_post($id, true)];
+        yield 'without the meta key' => [
+            static fn(int $id): bool => delete_post_meta($id, 'zminna_size'),
+        ];
+    }
+
+    /**
+     * @param \Closure(int): mixed $change
+     */
+    #[Test]
+    #[DataProvider('translationsWithoutAValue')]
+    public function readsTheNamedObjectWhereItsTranslationGivesNoValue(
+        \Closure $change,
+    ): void {
+        self::readRegisteredMeta('zminna_size');
+        $id = self::createObject(ObjectType::Post);
+        $germanId = self::createObject(ObjectType::Post);
+        add_post_meta($id, 'zminna_size', 'large');
+        add_post_meta($germanId, 'zminna_size', 'gross');
+        $source = self::source(ObjectType::Post, new ObjectTranslationPluginSpy(
+            [['en_US' => $id, 'de_DE' => $germanId]],
+        ));
+        $lookup = self::lookupIn('de_DE', self::meta($id, 'zminna_size'));
+        self::assertEquals(
+            [Result::withValue('gross')],
+            $source->results($lookup),
+        );
+
+        $change($germanId);
+
+        self::assertEquals(
+            [Result::withValue('large')],
+            $source->results($lookup),
+        );
+    }
+
+    #[Test]
+    public function readsAnEmptyTextOfATranslationAsItsValue(): void
+    {
+        $id = self::createObject(ObjectType::Post, 'post_excerpt', 'a mug');
+        $germanId = self::createObject(ObjectType::Post, 'post_excerpt', '');
+        $source = self::source(ObjectType::Post, new ObjectTranslationPluginSpy(
+            [['en_US' => $id, 'de_DE' => $germanId]],
+        ));
+
+        self::assertEquals(
+            [Result::withValue('')],
+            $source->results(
+                self::lookupIn('de_DE', self::field($id, 'post_excerpt')),
+            ),
+        );
+    }
+
+    #[Test]
+    public function givesTheReasonOfTheNamedObjectWhereNeitherGivesAValue(): void
+    {
+        $id = self::createObject(ObjectType::Post);
+        $germanId = self::createObject(ObjectType::Post);
+        wp_delete_post($germanId, true);
+        $source = self::source(ObjectType::Post, new ObjectTranslationPluginSpy(
+            [['en_US' => $id, 'de_DE' => $germanId]],
+        ));
+
+        self::assertEquals(
+            [Result::withoutValue(Reason::ValueRefused)],
+            $source->results(
+                self::lookupIn('de_DE', self::meta($id, 'zminna_phone')),
+            ),
+        );
+    }
+
+    /**
+     * the read of the translations may fail
+     * where that of the objects succeeds
+     */
+    #[Test]
+    public function readsTheNamedObjectAndReportsWhereTranslationsAreNotRead(): void
+    {
+        $id = self::createObject(ObjectType::Post, 'post_title', 'mug');
+        $plugin = new ObjectTranslationPluginSpy();
+        $plugin->failure = new ObjectReadException('the table is gone.');
+        $source = self::source(ObjectType::Post, $plugin);
+        $reports = self::reportsOf('wp_trigger_error_run');
+        $lookup = self::lookupIn('de_DE', self::field($id, 'post_title'));
+        $results = [];
+
+        $errors = self::triggeredErrors(
+            static function () use ($source, $lookup, &$results): void {
+                $results = [
+                    ...$source->results($lookup),
+                    ...$source->results($lookup),
+                ];
+            },
+        );
+
+        self::assertEquals(
+            [Result::withValue('mug'), Result::withValue('mug')],
+            $results,
+        );
+        self::assertCount(1, $reports->calls);
+        self::assertIsString($reports->calls[0][1]);
+        self::assertStringEndsWith('the table is gone.', $reports->calls[0][1]);
+        self::assertSame([E_USER_NOTICE], array_column($errors, 'level'));
+    }
+
+    /**
+     * a plugin may translate an object or its meta as WordPress reads it,
+     * to the locale of the request
+     */
+    #[Test]
+    public function readsAnObjectAndItsMetaInTheLocaleOfTheLookup(): void
+    {
+        self::readEverything();
+        $id = self::createObject(ObjectType::Term, 'name', 'mug');
+        $plugin = new ObjectReadTranslationPluginFake('en_US');
+        add_filter('get_term', static function (\WP_Term $term) use ($plugin) {
+            $term->name = "mug in {$plugin->locale}";
+
+            return $term;
+        });
+        add_filter(
+            'get_term_metadata',
+            static fn(): array => ["size in {$plugin->locale}"],
+        );
+
+        self::assertEquals(
+            [
+                Result::withValue('mug in de_DE'),
+                Result::withValue('size in de_DE'),
+            ],
+            self::source(ObjectType::Term, $plugin)->results(self::lookupIn(
+                'de_DE',
+                self::field($id, 'name'),
+                self::meta($id, 'zminna_size'),
+            )),
+        );
+    }
+
+    /**
+     * registers a meta key of posts that a visitor may read
+     */
+    private static function readRegisteredMeta(string $key): void
+    {
+        register_meta('post', $key, [
+            'type' => 'string',
+            'single' => true,
+            'show_in_rest' => true,
+        ]);
+    }
+
     /**
      * creates an object of the type that a visitor sees, and returns its ID:
      * a published post, a tag, an approved comment of a published post,
@@ -1011,15 +1209,50 @@ final class ObjectSourceTest extends WordPressTestCase
         );
     }
 
-    private static function source(ObjectType $type): Source&Describable
-    {
+    /**
+     * the source of the type on a site with the translation plugin,
+     * or on one without any
+     */
+    private static function source(
+        ObjectType $type,
+        ?TranslationPlugin $plugin = null,
+    ): Source&Describable {
+        $translations = new ObjectTranslations(new Plugins(
+            $plugin === null ? [] : [$plugin],
+            Extensions::calls(),
+        ));
         $wrongUseReports = new WordPressWrongUseReports();
+        $failureReports = new WordPressFailureReports();
 
         return match ($type) {
-            ObjectType::Post => new ObjectSource(new Posts(), $wrongUseReports),
-            ObjectType::Term => new ObjectSource(new Terms(), $wrongUseReports),
-            ObjectType::Comment => new ObjectSource(new Comments(), $wrongUseReports),
-            ObjectType::User => new ObjectSource(new Users(), $wrongUseReports),
+            ObjectType::Post
+                => new ObjectSource(
+                    new Posts(),
+                    $translations,
+                    $wrongUseReports,
+                    $failureReports,
+                ),
+            ObjectType::Term
+                => new ObjectSource(
+                    new Terms(),
+                    $translations,
+                    $wrongUseReports,
+                    $failureReports,
+                ),
+            ObjectType::Comment
+                => new ObjectSource(
+                    new Comments(),
+                    $translations,
+                    $wrongUseReports,
+                    $failureReports,
+                ),
+            ObjectType::User
+                => new ObjectSource(
+                    new Users(),
+                    $translations,
+                    $wrongUseReports,
+                    $failureReports,
+                ),
         };
     }
 
@@ -1080,6 +1313,21 @@ final class ObjectSourceTest extends WordPressTestCase
                 => new ArgumentSet($arguments),
             array_values($argumentSets),
         ));
+    }
+
+    /**
+     * the lookup of a page in the locale
+     *
+     * @param array<string, string> ...$argumentSets
+     */
+    private static function lookupIn(
+        string $locale,
+        array ...$argumentSets,
+    ): Lookup {
+        return new Lookup(
+            self::lookup(...$argumentSets)->argumentSets(),
+            new Context(new Locale($locale, isLoadedByWordPress: false)),
+        );
     }
 
     /**

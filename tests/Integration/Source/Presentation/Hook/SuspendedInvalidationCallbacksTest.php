@@ -10,12 +10,13 @@ use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
 use Polunich\Zminna\Source\Presentation\Hook\ObjectChangeCallbacks;
 use Polunich\Zminna\Source\Presentation\Hook\SuspendedInvalidationCallbacks;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
 /**
  * the changes of posts and terms while WordPress cleans no cache,
  * and the same changes while it does, which `ObjectChangeCallbacks` announces
  */
-final class SuspendedInvalidationCallbacksTest extends ChangeCallbacksTestCase
+final class SuspendedInvalidationCallbacksTest extends AnnouncementTestCase
 {
     /**
      * each creates an object and gives its source, its ID and its change

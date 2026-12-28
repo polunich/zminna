@@ -81,8 +81,14 @@ test-tools: vendor ## runs the tests of the rules of PHPStan.
 test-integration: vendor databases ## runs the integration tests.
 	$(COMPOSE) run --rm php
 
+# the suite contract creates a database for each site that it runs
+.PHONY: test-contract
+test-contract: vendor databases ## runs the contract tests with the real translation plugins.
+	$(COMPOSE) run --rm php \
+		vendor/bin/phpunit --testsuite contract --cache-directory /tmp/phpunit
+
 .PHONY: databases
-databases: ## starts the databases of the integration tests.
+databases: ## starts the databases of the integration and contract tests.
 	$(COMPOSE) up --detach --wait mysql mariadb
 
 # `git restore composer.json composer.lock`, then `make vendor`,

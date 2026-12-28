@@ -59,12 +59,14 @@ RUN python3 -m venv /opt/pre-commit \
         --only-binary :all: -r /opt/pre-commit/requirements.txt \
     && ln -s /opt/pre-commit/bin/pre-commit /usr/local/bin/pre-commit
 
-# the homes of Composer, npm and pre-commit hold their caches in volumes,
-# writable by the user of the checkout that runs the container.
+# volumes hold the caches of Composer, npm and pre-commit
+# and the archives of the translation plugins of the contract tests,
+# each writable by the user of the checkout that runs the container.
 # a container that runs as root reads the checkout of another owner,
 # which git refuses unless it is a safe directory
 ENV COMPOSER_HOME=/composer \
     npm_config_cache=/npm \
-    PRE_COMMIT_HOME=/pre-commit
-RUN mkdir -m 1777 /composer /npm /pre-commit \
+    PRE_COMMIT_HOME=/pre-commit \
+    ZMINNA_TESTS_ARCHIVES=/translation-plugins
+RUN mkdir -m 1777 /composer /npm /pre-commit /translation-plugins \
     && git config --system --add safe.directory /app

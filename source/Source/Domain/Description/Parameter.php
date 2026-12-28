@@ -25,8 +25,8 @@ final readonly class Parameter
      *
      * @param string $name the name,
      *        without the prefix `format_` for a parameter of a formatter
-     * @param string $label the label in the language of the request,
-     *        which the plugin translates in its own text domain
+     * @param string $label the label in the locale of the request,
+     *        through the text domain of the plugin
      * @param list<Choice>|null $choices the values it takes,
      *        or null for any value of the grammar of a tag
      *

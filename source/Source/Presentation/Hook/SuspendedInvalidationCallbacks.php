@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Presentation\Hook;
 
+use Polunich\Zminna\Shared\Domain\ObjectIds;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedCallback;
-use Polunich\Zminna\Shared\Presentation\Hook\HookArguments;
-use Polunich\Zminna\Source\Application\ObjectChange\SuspendedChangeTracker;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Source\Application\SuspendedInvalidation\SuspendedChangeTracker;
 
 /**
  * tells of the posts and the terms that change
@@ -83,7 +83,7 @@ final readonly class SuspendedInvalidationCallbacks
         GuardedCallback::add('created_term', $announce);
         GuardedCallback::add('delete_term', $announce);
         $announceInTaxonomy = fn(mixed $ids) => $this->suspendedChangeTracker
-            ->announceTermsInTaxonomy(HookArguments::ids($ids));
+            ->announceTermsInTaxonomy(ObjectIds::idsFrom($ids));
         GuardedCallback::add('edited_term_taxonomy', $announceInTaxonomy);
         GuardedCallback::add('edited_term_taxonomies', $announceInTaxonomy);
     }
@@ -91,12 +91,12 @@ final readonly class SuspendedInvalidationCallbacks
     private function announce(ObjectType $type, mixed $id): void
     {
         $this->suspendedChangeTracker
-            ->announceObjects($type, HookArguments::ids($id));
+            ->announceObjects($type, ObjectIds::idsFrom($id));
     }
 
     private function beginDeletion(mixed $postId): void
     {
-        $id = HookArguments::id($postId);
+        $id = ObjectIds::idFrom($postId);
 
         if ($id !== null) {
             $this->suspendedChangeTracker->beginDeletion($id);
@@ -105,7 +105,7 @@ final readonly class SuspendedInvalidationCallbacks
 
     private function endDeletion(mixed $postId): void
     {
-        $id = HookArguments::id($postId);
+        $id = ObjectIds::idFrom($postId);
 
         if ($id !== null) {
             $this->suspendedChangeTracker->endDeletion($id);
@@ -119,9 +119,9 @@ final readonly class SuspendedInvalidationCallbacks
         mixed $userId,
         mixed $newAuthorId,
     ): void {
-        $id = HookArguments::id($userId);
+        $id = ObjectIds::idFrom($userId);
 
-        if ($id !== null && HookArguments::id($newAuthorId) !== null) {
+        if ($id !== null && ObjectIds::idFrom($newAuthorId) !== null) {
             $this->suspendedChangeTracker->beginReassignment($id);
         }
     }
@@ -132,7 +132,7 @@ final readonly class SuspendedInvalidationCallbacks
      */
     private function endReassignment(mixed $userId): void
     {
-        $id = HookArguments::id($userId);
+        $id = ObjectIds::idFrom($userId);
 
         if ($id !== null) {
             $this->suspendedChangeTracker->endReassignment($id);

@@ -159,6 +159,17 @@ final class WordPressFailureReports extends SharedWordPressFailureReports implem
                 ),
                 $arguments,
             ),
+            Failure::TranslationsUnread => vsprintf(
+                /*
+                 * translators: 1: the name of a source, such as post,
+                 * 2: the message of the database
+                 */
+                __(
+                    'the tags of the source "%1$s" show the objects of their IDs and not the translations of these, since the database failed to tell which objects translate them: %2$s',
+                    'zminna',
+                ),
+                $arguments,
+            ),
             Failure::NumbersAndDatesFellBack => vsprintf(
                 self::numbersFallback(),
                 $arguments,

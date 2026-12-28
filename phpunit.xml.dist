@@ -21,6 +21,9 @@
         <testsuite name="integration" bootstrap="tests/Integration/Harness/bootstrap.php">
             <directory>tests/Integration</directory>
         </testsuite>
+        <testsuite name="contract" bootstrap="tests/Contract/Harness/bootstrap.php">
+            <directory>tests/Contract</directory>
+        </testsuite>
         <!--
             the tests of the rules load PHPStan, whose bootstrap defines
             the functions of a later PHP, such as `array_find()` on PHP 8.3,

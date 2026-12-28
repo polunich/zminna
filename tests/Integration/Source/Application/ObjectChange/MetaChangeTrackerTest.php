@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Integration\Source\Application\ObjectChange;
 
 use PHPUnit\Framework\Attributes\Test;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
-use Polunich\Zminna\Tests\Integration\Source\Presentation\Hook\ChangeCallbacksTestCase;
+use Polunich\Zminna\Shared\Domain\ObjectType;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
-final class MetaChangeTrackerTest extends ChangeCallbacksTestCase
+final class MetaChangeTrackerTest extends AnnouncementTestCase
 {
     /**
      * the former key of the meta is not known then

@@ -25,7 +25,7 @@ a source tells an editor what its tags take through two interfaces that it may i
   holds the parameter, the text and the count, from 1 to 100 and 10 by default, as the REST API of
   WordPress pages a collection. it holds no request data: a suggestion is a value that a tag stores,
   the same for every visitor.
-* a source gives its labels through the translations of its own plugin or theme; no language is set
+* a source gives its labels through the translations of its own plugin or theme; no locale is set
   for them.
 * the service lists the sources, each with its description, the keys of its request data and whether
   it searches, and the formatters with their descriptions, and gives the suggestions of a source

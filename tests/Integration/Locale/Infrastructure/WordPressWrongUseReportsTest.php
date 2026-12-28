@@ -107,7 +107,7 @@ final class WordPressWrongUseReportsTest extends WordPressTestCase
      */
     #[Test]
     #[DataProvider('wrongUses')]
-    public function wordsAWrongUseInTheLanguageOfTheSite(
+    public function wordsAWrongUseInTheLocaleOfTheSite(
         WrongUse $wrongUse,
         array $arguments,
         string $message,

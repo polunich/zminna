@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Application\DependentObject;
 
-use Polunich\Zminna\Source\Application\ObjectChange\ObjectReadException;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Shared\Application\ObjectReadException;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Domain\Object\PostChange;
 
 /**

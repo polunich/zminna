@@ -18,7 +18,7 @@ use Polunich\Zminna\Replacement\Application\Trimming\WordTrimming;
 final readonly class WordPressWordTrimming implements WordTrimming
 {
     /**
-     * in a language that counts characters,
+     * in a locale whose words WordPress counts as characters,
      * on a site whose charset is UTF-8
      */
     public function countsCharacters(): bool

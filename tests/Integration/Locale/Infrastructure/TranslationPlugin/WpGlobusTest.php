@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlugin;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Polunich\Zminna\Locale\Domain\Code;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\WpGlobus;
 use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\PluginFunction\PluginFunctionsSpy;
 
@@ -42,6 +44,74 @@ final class WpGlobusTest extends TestCase
     {
         self::assertNull(self::wpGlobus(null)->locales());
         self::assertNull(self::wpGlobus(new \stdClass())->locales());
+    }
+
+    /**
+     * for the empty language, WPGlobus takes the text of its default one
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function languages(): iterable
+    {
+        yield 'enabled locale' => ['de_DE', 'de'];
+        yield 'locale that the site does not have' => ['fr_FR', ''];
+    }
+
+    #[Test]
+    #[DataProvider('languages')]
+    public function takesTheTextOfTheLocaleOutOfAStoredOne(
+        string $locale,
+        string $language,
+    ): void {
+        $functions = self::functionsOfTexts(
+            static fn(string $text, string $language): string
+                => "{$text} in {$language}",
+        );
+
+        self::assertSame(
+            "a in {$language}",
+            (new WpGlobus($functions))->textIn(Code::from($locale), 'a'),
+        );
+    }
+
+    #[Test]
+    public function takesTheTextOfTheDefaultLanguageWithoutAListOfLocales(): void
+    {
+        $functions = self::functionsOfTexts(
+            static fn(string $text, string $language): string
+                => "{$text} in {$language}",
+            false,
+        );
+
+        self::assertSame(
+            'a in ',
+            (new WpGlobus($functions))->textIn(Code::from('de_DE'), 'a'),
+        );
+    }
+
+    #[Test]
+    public function leavesATextAsItIsWhereWpGlobusGivesNone(): void
+    {
+        $functions = self::functionsOfTexts(static fn(): bool => false);
+
+        self::assertSame(
+            'a',
+            (new WpGlobus($functions))->textIn(Code::from('de_DE'), 'a'),
+        );
+    }
+
+    /**
+     * @param mixed $locales those of the site, by language
+     */
+    private static function functionsOfTexts(
+        \Closure $filter,
+        mixed $locales = ['en' => 'en_US', 'de' => 'de_DE'],
+    ): PluginFunctionsSpy {
+        return new PluginFunctionsSpy([
+            'WPGlobus::Config'
+                => static fn(): object => (object) ['locale' => $locales],
+            'WPGlobus_Core::text_filter' => $filter,
+        ]);
     }
 
     private static function wpGlobus(?object $config): WpGlobus

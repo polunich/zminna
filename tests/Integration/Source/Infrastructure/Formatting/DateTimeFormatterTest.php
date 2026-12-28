@@ -11,6 +11,7 @@ use Polunich\Zminna\Source\Domain\Description\Parameter;
 use Polunich\Zminna\Source\Domain\Formatting\Decimal;
 use Polunich\Zminna\Source\Domain\Formatting\Formatting;
 use Polunich\Zminna\Source\Domain\Lookup\Reason;
+use Polunich\Zminna\Source\Domain\Lookup\Result;
 use Polunich\Zminna\Source\Infrastructure\Formatting\DateTimeFieldSet;
 use Polunich\Zminna\Source\Infrastructure\Formatting\DateTimeFormatter;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuDates;
@@ -931,6 +932,30 @@ final class DateTimeFormatterTest extends WordPressTestCase
         self::assertSame(Reason::ValueNotFormatted, $result->reason());
     }
 
+    #[Test]
+    public function givesValueNotFormattedOutsideBothTranslationAndData(): void
+    {
+        $formatter = self::formatter();
+        $result = null;
+        add_filter(
+            'pre_option_date_format',
+            static fn(): array => ['j F Y'],
+        );
+
+        self::triggeredErrors(
+            static function () use ($formatter, &$result): void {
+                $result = $formatter->format(new Formatting(
+                    '2026-03-01',
+                    [],
+                    new Locale('arg', isLoadedByWordPress: false),
+                ));
+            },
+        );
+
+        self::assertInstanceOf(Result::class, $result);
+        self::assertSame(Reason::ValueNotFormatted, $result->reason());
+    }
+
     /**
      * @return iterable<string, array{string|object}>
      */
@@ -989,6 +1014,51 @@ final class DateTimeFormatterTest extends WordPressTestCase
             '2026-03-01 16:30:05',
             new \DateTimeZone('UTC'),
         );
+    }
+
+    /**
+     * the data of ICU hold `de_DE` and not `arg`
+     *
+     * @return iterable<string, array{Locale, bool}>
+     */
+    public static function localesOfTheText(): iterable
+    {
+        yield 'loaded by WordPress' => [
+            new Locale('arg', isLoadedByWordPress: true),
+            true,
+        ];
+        yield 'of the data of ICU' => [
+            new Locale('de_DE', isLoadedByWordPress: false),
+            true,
+        ];
+        yield 'of neither' => [
+            new Locale('arg', isLoadedByWordPress: false),
+            false,
+        ];
+    }
+
+    /**
+     * a text that fell back to the locale of WordPress
+     * is not in the one that was asked for
+     */
+    #[Test]
+    #[DataProvider('localesOfTheText')]
+    public function tellsWhetherItsTextIsInTheLocale(
+        Locale $locale,
+        bool $isLocalized,
+    ): void {
+        $formatter = self::formatter();
+        $result = null;
+
+        self::triggeredErrors(
+            static function () use ($formatter, $locale, &$result): void {
+                $result = $formatter
+                    ->format(new Formatting('2026-03-01', [], $locale));
+            },
+        );
+
+        self::assertInstanceOf(Result::class, $result);
+        self::assertSame($isLocalized, $result->isLocalized());
     }
 
     private static function formatter(

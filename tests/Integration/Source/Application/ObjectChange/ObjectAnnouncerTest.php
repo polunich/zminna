@@ -6,11 +6,13 @@ namespace Polunich\Zminna\Tests\Integration\Source\Application\ObjectChange;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Polunich\Zminna\Source\Application\ObjectChange\ObjectReadException;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
-use Polunich\Zminna\Tests\Integration\Source\Presentation\Hook\ChangeCallbacksTestCase;
+use Polunich\Zminna\Shared\Application\ObjectReadException;
+use Polunich\Zminna\Shared\Domain\ObjectType;
+use Polunich\Zminna\Source\Application\ObjectChange\ObjectAnnouncer;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
+use Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation\ObjectTranslationPluginSpy;
 
-final class ObjectAnnouncerTest extends ChangeCallbacksTestCase
+final class ObjectAnnouncerTest extends AnnouncementTestCase
 {
     /**
      * @return iterable<string, array{int, list<list<int>>}>
@@ -65,6 +67,143 @@ final class ObjectAnnouncerTest extends ChangeCallbacksTestCase
         self::objectAnnouncer()->announceObjects(ObjectType::Comment, $ids);
 
         self::assertSame(1, $announcedCount);
+    }
+
+    /**
+     * a tag that names one of them may show the other one
+     */
+    #[Test]
+    public function announcesTheObjectsThatTranslateAChangedOneEachOnce(): void
+    {
+        $announcements = self::announcements();
+        $plugin = new ObjectTranslationPluginSpy([
+            ['en_US' => 5, 'de_DE' => 50, 'uk' => 500],
+        ]);
+
+        self::objectAnnouncer($plugin)
+            ->announceObjects(ObjectType::Post, [50, 7, 5]);
+
+        self::assertSame(
+            [['post', array_map(self::object(...), [50, 5, 500, 7])]],
+            $announcements->calls,
+        );
+    }
+
+    #[Test]
+    public function announcesObjectsThatTranslateEachOtherInOnePart(): void
+    {
+        $announcements = self::announcements();
+        $plugin = new ObjectTranslationPluginSpy(array_map(
+            static fn(int $id): array => ['en_US' => $id, 'uk' => $id + 500],
+            range(1, 500),
+        ));
+
+        self::objectAnnouncer($plugin)
+            ->announceObjects(ObjectType::Post, range(1, 1000));
+
+        self::assertCount(1, $announcements->calls);
+    }
+
+    #[Test]
+    public function namesNoMoreObjectsAtOnceWhereEachHasATranslation(): void
+    {
+        $announcements = self::announcements();
+        $plugin = new ObjectTranslationPluginSpy(array_map(
+            static fn(int $id): array => ['en_US' => $id, 'uk' => $id + 5000],
+            range(1, 1000),
+        ));
+
+        self::objectAnnouncer($plugin)
+            ->announceObjects(ObjectType::Post, range(1, 1000));
+
+        self::assertSame([1000, 1000], array_map(
+            static fn(array $call): int => count((array) $call[1]),
+            $announcements->calls,
+        ));
+    }
+
+    #[Test]
+    public function announcesAMetaKeyOfTheObjectsThatTranslateItsObject(): void
+    {
+        $announcements = self::announcements();
+        $plugin = new ObjectTranslationPluginSpy([
+            ['en_US' => 5, 'de_DE' => 50],
+        ]);
+
+        self::objectAnnouncer($plugin)->announceMeta(
+            ObjectType::Post,
+            [[5, 'price'], [7, 'size'], [5, 'color']],
+        );
+
+        self::assertSame(
+            [['post', [
+                ['id' => '5', 'meta' => 'price'],
+                ['id' => '50', 'meta' => 'price'],
+                ['id' => '7', 'meta' => 'size'],
+                ['id' => '5', 'meta' => 'color'],
+                ['id' => '50', 'meta' => 'color'],
+            ]]],
+            $announcements->calls,
+        );
+        self::assertSame([[ObjectType::Post, [5, 7]]], $plugin->calls);
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(ObjectAnnouncer): void}>
+     */
+    public static function announcementsOfTranslatedObjects(): iterable
+    {
+        yield 'objects' => [
+            static fn(ObjectAnnouncer $objectAnnouncer) => $objectAnnouncer
+                ->announceObjects(ObjectType::Post, range(1, 1001)),
+        ];
+        yield 'metas' => [
+            static fn(ObjectAnnouncer $objectAnnouncer) => $objectAnnouncer
+                ->announceMeta(ObjectType::Post, [[5, 'price']]),
+        ];
+    }
+
+    /**
+     * where a translation is not announced,
+     * a cache keeps the former value of its tags
+     *
+     * @param \Closure(ObjectAnnouncer): void $announce
+     */
+    #[Test]
+    #[DataProvider('announcementsOfTranslatedObjects')]
+    public function announcesEveryObjectOnceWhereTheirTranslationsAreNotRead(
+        \Closure $announce,
+    ): void {
+        $announcements = self::announcements();
+        $reports = self::reportsOf('wp_trigger_error_run');
+        $plugin = new ObjectTranslationPluginSpy();
+        $plugin->failure = new ObjectReadException('the table is gone.');
+
+        self::triggeredErrors(
+            static fn() => $announce(self::objectAnnouncer($plugin)),
+        );
+
+        self::assertSame([['post', null]], $announcements->calls);
+        self::assertCount(1, $reports->calls);
+    }
+
+    /**
+     * a generator may read the IDs from the database as it gives them,
+     * and its caller knows which other sources the failed read bears on
+     */
+    #[Test]
+    public function leavesAFailedReadOfTheObjectsToItsCaller(): void
+    {
+        $exception = new ObjectReadException('the table is gone.');
+        $ids = (static function () use ($exception): \Generator {
+            yield 5;
+
+            throw $exception;
+        })();
+
+        $this->expectExceptionObject($exception);
+
+        self::objectAnnouncer()->announceObjects(ObjectType::Comment, $ids);
     }
 
     #[Test]

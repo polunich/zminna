@@ -479,7 +479,10 @@ final class FacadeTest extends WordPressTestCase
             . ' key=quantity format=number format_decimals=2 /))';
 
         self::assertEquals(
-            [Result::withValue('12,00'), Result::withValue('12.00')],
+            [
+                Result::withLocalizedValue('12,00'),
+                Result::withLocalizedValue('12.00'),
+            ],
             [
                 zminna()->tagPreview($tag, 'de_DE'),
                 zminna()->tagPreview($tag, 'en_US'),
@@ -719,7 +722,7 @@ final class FacadeTest extends WordPressTestCase
     }
 
     /**
-     * a translation plugin may load its languages up to `init`,
+     * a translation plugin may load its locales up to `init`,
      * and a plugin registers its sources and its formatters by then
      *
      * @param \Closure(): array<mixed> $list

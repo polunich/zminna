@@ -143,6 +143,7 @@ final class PreviewTagTest extends TestCase
                     $this->localeHooks,
                     $this->localeWrongUseReports,
                 ),
+                $plugins,
                 new SitesStub(),
                 $this->failureReports,
                 new PlaceholderReplacerFake(),

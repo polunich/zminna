@@ -86,6 +86,22 @@ databases with `make databases`, then runs the tests on MySQL, or on the databas
     make test PHP_VERSION=8.6
     make test-tools PHP_VERSION=8.6
 
+the contract tests check what zminna expects of the translation plugins and no documentation of them
+promises: each of the seven free ones runs on a site of its own, whose pages a web server of PHP
+serves, on MySQL or on the database that `ZMINNA_TESTS_DB_HOST` names. stand-ins of the project
+answer for the translation services that Weglot and TranslatePress call:
+
+    make test-contract
+
+WPML is paid, so no contract test runs it: the integration tests check its integration against
+stand-ins made after its documentation and its code.
+
+`tests/Contract/Harness/plugins.sha256` pins the version of each plugin and the sha256 of its
+archive, which the first run downloads from WordPress.org and a volume keeps. for a new version of a
+plugin, change the name of its archive there together with the sum. a test that then fails shows
+what the plugin does in another way: change its integration, and with it the stand-ins of the
+integration tests.
+
 the integration tests run on the lowest version of WordPress that zminna requires, the one that
 `requires at least` of `zminna.php` names, once `make lowest-wordpress` has put its packages in
 place of those of the lock; restoring the two files and installing again returns to the lock:
@@ -208,10 +224,11 @@ services that apply them and the interfaces through which these reach what lies 
 `Infrastructure` the code that works with WordPress for them, as the implementations of those
 interfaces. `Domain` and `Application` call no WordPress function, so that they can be tested
 without it; `Presentation` calls those that add a hook or shape a response, and reads the data of
-WordPress through the interfaces of `Application`. a layer names the layers below it, of its own
-module and of the modules below it, and of another module only `Domain` and `Application`, but of
-`Shared` its own layer as well. `phpstan.dist.neon` lists the modules and the layers, and the rules
-of `tools/Layout/` check them.
+WordPress through the interfaces of `Application`. the code of `Infrastructure` that learns of a
+change through a hook of another plugin adds its callback through `HookCallbacks`. a layer names the
+layers below it, of its own module and of the modules below it, and of another module only `Domain`
+and `Application`, but of `Shared` its own layer as well. `phpstan.dist.neon` lists the modules and
+the layers, and the rules of `tools/Layout/` check them.
 
 a namespace inside a layer holds the classes of one concept, such as `HookCall` or `JsonPath` in
 `Replacement\Domain`, and takes the name of the concept, never that of a kind of class, such as

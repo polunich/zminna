@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\ObjectChange;
 
+use Polunich\Zminna\Shared\Domain\ObjectType;
+use Polunich\Zminna\Shared\Infrastructure\Database;
 use Polunich\Zminna\Source\Application\ObjectChange\StoredMetaEntries;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
-use Polunich\Zminna\Source\Infrastructure\Object\Database;
 
 /**
  * reads the metas through `get_metadata_by_mid()`

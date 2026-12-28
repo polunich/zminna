@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\Object;
 
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Domain\Object\PostChange;
 
 /**
@@ -25,7 +25,7 @@ abstract readonly class WordPressObjects
 
     /**
      * the label of the built-in source of the type,
-     * in the language of the request
+     * in the locale of the request
      */
     abstract public function label(): string;
 

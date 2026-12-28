@@ -1,5 +1,5 @@
 # the environment of development: the local site,
-# and under profiles the databases of the integration tests,
+# and under profiles the databases of the integration and contract tests,
 # the PHP of the tests and the checks, and Plugin Check.
 # the targets of the Makefile at the root run its services.
 # each path is relative to this folder, environment/, as Compose resolves it
@@ -43,7 +43,7 @@ x-builder: &builder
     context: .
   working_dir: /app
 
-# the MariaDB of the local site, of the integration tests and of Plugin Check
+# the MariaDB of the local site, of the tests and of Plugin Check
 x-mariadb: &mariadb
   image: mariadb:10.11.20@sha256:c337adf7a93246ddfda55015e45c8c7a0c7cb04674e4fcde7f8c471dd4f1cf71
 
@@ -169,7 +169,7 @@ services:
       <<: *healthcheck
       test: [CMD, curl, -fs, -o, /dev/null, "http://localhost:8080/api/v3/openapi.json"]
 
-  # the databases of the suite integration,
+  # the databases of the suites integration and contract,
   # each on a memory file system, so that every start begins empty
   mysql:
     <<: *test-database
@@ -196,6 +196,7 @@ services:
       - composer:/composer
       - npm:/npm
       - pre-commit:/pre-commit
+      - translation-plugins:/translation-plugins
     working_dir: /app
     environment:
       ZMINNA_TESTS_DB_HOST: ${ZMINNA_TESTS_DB_HOST:-mysql}
@@ -251,4 +252,5 @@ volumes:
   composer:
   npm:
   pre-commit:
+  translation-plugins:
   package:

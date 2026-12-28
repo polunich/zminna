@@ -9,7 +9,7 @@ use Polunich\Zminna\Shared\Application\Report\FailureReports;
 
 /**
  * reports the failures of a module, which words them,
- * in the language of the request, as WordPress words its own.
+ * in the locale of the request, as WordPress words its own.
  * `wp_trigger_error()` shows a report with `WP_DEBUG`.
  * from WordPress 7.0 it gives a report without `WP_DEBUG` as well,
  * through the action `wp_trigger_error_always_run`, to a plugin that logs

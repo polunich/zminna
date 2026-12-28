@@ -167,18 +167,33 @@ final class TagResolverTest extends WordPressTestCase
     }
 
     /**
-     * a plugin that translates the output keeps the values untranslated,
-     * in a plain text and in HTML
+     * @return iterable<string, array{Result, list<string>}>
+     */
+    public static function recordedTexts(): iterable
+    {
+        yield 'localized, in a plain text and in HTML' => [
+            Result::withLocalizedValue('5 cats & dogs'),
+            ['5 cats & dogs', '5 cats &amp; dogs'],
+        ];
+        yield 'without a letter' => [Result::withValue('1234.5'), ['1234.5']];
+        yield 'words to translate' => [Result::withValue('cats'), []];
+        yield 'words of another script' => [Result::withValue("\u{732B}"), []];
+    }
+
+    /**
+     * a plugin that translates the output keeps the recorded texts as they are
+     *
+     * @param list<string> $texts
      */
     #[Test]
-    public function recordsAValueThatItEncodes(): void
-    {
-        $this->tagResolver->prepareInsertion(Result::withValue('cats & dogs'));
+    #[DataProvider('recordedTexts')]
+    public function recordsAValueThatHoldsNothingToTranslate(
+        Result $result,
+        array $texts,
+    ): void {
+        $this->tagResolver->prepareInsertion($result);
 
-        self::assertSame(
-            ['cats & dogs', 'cats &amp; dogs'],
-            $this->shownValues->texts(),
-        );
+        self::assertSame($texts, $this->shownValues->texts());
     }
 
     #[Test]

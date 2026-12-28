@@ -11,6 +11,7 @@ use Polunich\Zminna\Locale\Application\CoreLocale;
 use Polunich\Zminna\Locale\Application\PageLocale;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
+use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
 use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Source\Application\Reading\FormatResult;
 use Polunich\Zminna\Source\Application\Reading\Reader;
@@ -31,6 +32,7 @@ use Polunich\Zminna\Tests\Extensions;
 use Polunich\Zminna\Tests\Unit\Locale\Application\CoreTranslationsSpy;
 use Polunich\Zminna\Tests\Unit\Locale\Application\HooksSpy as LocaleHooksSpy;
 use Polunich\Zminna\Tests\Unit\Locale\Application\Report\WrongUseReportsSpy as LocaleWrongUseReportsSpy;
+use Polunich\Zminna\Tests\Unit\Locale\Application\TranslationPlugin\MultilingualTextTranslationPluginFake;
 use Polunich\Zminna\Tests\Unit\Shared\Application\LifecycleStub;
 use Polunich\Zminna\Tests\Unit\Shared\Application\RuntimeCacheStub;
 use Polunich\Zminna\Tests\Unit\Shared\Application\SitesStub;
@@ -63,6 +65,11 @@ final class ReaderTest extends TestCase
     private LocaleHooksSpy $localeHooks;
 
     private LocaleWrongUseReportsSpy $localeWrongUseReports;
+
+    /**
+     * @var list<TranslationPlugin>
+     */
+    private array $translationPlugins = [];
 
     protected function setUp(): void
     {
@@ -847,6 +854,68 @@ final class ReaderTest extends TestCase
     }
 
     /**
+     * any source may give a text of WordPress,
+     * in which the plugin keeps every translation;
+     * a localized text is in the locale already
+     */
+    #[Test]
+    public function takesTheTextOfTheLocaleOutOfAMultilingualText(): void
+    {
+        $this->translationPlugins = [
+            new MultilingualTextTranslationPluginFake(),
+        ];
+        $source = new SourceSpy(
+            'acme/a',
+            static fn(): array => [],
+            static fn(): array => [
+                Result::withValue('en_US=mug&de_DE=Tasse'),
+                Result::withLocalizedValue('en_US=mug&de_DE=Tasse'),
+                Result::withoutValue(Reason::ValueNotFound),
+            ],
+        );
+        $reader = $this->reader($source);
+        $tags = [
+            self::tag('acme/a', 'p'),
+            self::tag('acme/a', 'q'),
+            self::tag('acme/a', 'r'),
+        ];
+        $results = static fn(string $locale): ?array => $reader->results(
+            $tags,
+            new Context(new Locale($locale, isLoadedByWordPress: false)),
+        );
+
+        self::assertEquals(
+            [
+                Result::withValue('Tasse'),
+                Result::withLocalizedValue('en_US=mug&de_DE=Tasse'),
+                Result::withoutValue(Reason::ValueNotFound),
+            ],
+            $results('de_DE'),
+        );
+        self::assertEquals(
+            Result::withValue('mug'),
+            $results('en_US')[0] ?? null,
+        );
+    }
+
+    #[Test]
+    public function keepsATextLocalizedOnceItsPlaceholdersHaveTheirValues(): void
+    {
+        $this->placeholderReplacer->values = ['placeholder' => '12'];
+        $source = new SourceSpy(
+            'acme/a',
+            static fn(): array => [],
+            static fn(): array => [
+                Result::withLocalizedValue('a placeholder'),
+            ],
+        );
+
+        $results = $this->reader($source)->results([self::tag('acme/a', 'x')]);
+
+        self::assertEquals([Result::withLocalizedValue('a 12')], $results);
+    }
+
+    /**
      * the value of a tag in the text may change after the read,
      * so the text is remembered with its placeholders
      */
@@ -1176,6 +1245,7 @@ final class ReaderTest extends TestCase
                 $this->localeHooks,
                 $this->localeWrongUseReports,
             ),
+            new Plugins($this->translationPlugins, Extensions::calls()),
             $this->sites,
             $this->failureReports,
             $this->placeholderReplacer,

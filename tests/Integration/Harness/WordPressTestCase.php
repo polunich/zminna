@@ -469,6 +469,20 @@ abstract class WordPressTestCase extends TestCase
     }
 
     /**
+     * how many queries the call sends to the database
+     * where the object cache holds the options of the site alone
+     */
+    protected static function queryCount(\Closure $call): int
+    {
+        wp_cache_flush();
+        wp_load_alloptions();
+        $formerCount = self::database()->num_queries;
+        $call();
+
+        return self::database()->num_queries - $formerCount;
+    }
+
+    /**
      * makes the call while the database fails at the queries
      * whose SQL holds the text, and gives what the call returns
      *
@@ -952,6 +966,7 @@ abstract class WordPressTestCase extends TestCase
                 new LocaleWordPressHooks(),
                 new LocaleWordPressWrongUseReports(),
             ),
+            new Plugins([], Extensions::calls()),
             new WordPressSites(),
             $failureReports,
             $latePlaceholderReplacer,
@@ -1221,7 +1236,7 @@ abstract class WordPressTestCase extends TestCase
 
     /**
      * the text trimmed after the number of characters,
-     * as WordPress trims it in a language that counts characters
+     * as WordPress trims it in a locale where it does not count words
      */
     protected static function trimmedToCharacters(
         string $text,

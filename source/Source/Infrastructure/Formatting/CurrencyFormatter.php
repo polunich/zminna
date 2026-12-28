@@ -34,9 +34,10 @@ use Polunich\Zminna\Source\Domain\Lookup\Result;
 final class CurrencyFormatter implements Formatter
 {
     public function __construct(
-        private readonly DecimalFormatter $numbers,
+        private readonly DecimalFormatter $decimalFormatter,
         private readonly IcuLocales $icuLocales,
         private readonly IcuNumbers $icuNumbers,
+        private readonly WordPressNumbers $wordPressNumbers,
         private readonly FailureReports $failureReports,
     ) {}
 
@@ -95,8 +96,10 @@ final class CurrencyFormatter implements Formatter
             return Result::withoutValue(Reason::ArgumentsInvalid);
         }
 
-        return Result::withValue(
-            $this->plainText($rounded, $money, $formatting),
+        $number = $this->decimalFormatter->resultIn($locale, $rounded);
+
+        return $number->withText(
+            $number->value() . "\u{00A0}" . $money->currency(),
         );
     }
 
@@ -144,32 +147,18 @@ final class CurrencyFormatter implements Formatter
         }
 
         if (!$locale->isLoadedByWordPress()) {
-            return Result::withValue(
+            return Result::withLocalizedValue(
                 $this->icuNumbers->moneyText($locale, $rounded, $currency),
             );
         }
 
         $magnitude = new Decimal(ltrim($rounded->text(), '-'));
 
-        return Result::withValue($this->icuNumbers->moneyTextAround(
-            $this->numbers->text($magnitude, $formatting),
+        return Result::withLocalizedValue($this->icuNumbers->moneyTextAround(
+            $this->wordPressNumbers->numberText($magnitude),
             $locale,
             $rounded,
             $currency,
         ));
-    }
-
-    /**
-     * the rounded amount as the formatter `number` gives it,
-     * and the code of the currency after a no-break space
-     */
-    private function plainText(
-        Decimal $rounded,
-        Money $money,
-        Formatting $formatting,
-    ): string {
-        return $this->numbers->text($rounded, $formatting)
-            . "\u{00A0}"
-            . $money->currency();
     }
 }

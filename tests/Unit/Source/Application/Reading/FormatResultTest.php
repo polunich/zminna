@@ -615,6 +615,95 @@ final class FormatResultTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{Result, \Closure(string): string, bool}>
+     */
+    public static function filteredResults(): iterable
+    {
+        $unchanged = static fn(string $text): string => $text;
+        $changed = static fn(string $text): string => "the {$text}";
+
+        yield 'localized text as the source gives it' => [
+            Result::withLocalizedValue('rabbit'),
+            $unchanged,
+            true,
+        ];
+        yield 'localized text that the filter changes' => [
+            Result::withLocalizedValue('rabbit'),
+            $changed,
+            true,
+        ];
+        yield 'text to translate that the filter changes' => [
+            Result::withValue('rabbit'),
+            $changed,
+            false,
+        ];
+    }
+
+    /**
+     * the filter does not say which locale its text is in,
+     * so the word of the source on its own text stands
+     *
+     * @param \Closure(string): string $filter
+     */
+    #[Test]
+    #[DataProvider('filteredResults')]
+    public function takesTheWordOfTheSourceOnAFilteredText(
+        Result $given,
+        \Closure $filter,
+        bool $isLocalized,
+    ): void {
+        $this->hooks->valueText = $filter;
+
+        $result = $this->formatResult()(
+            $given,
+            self::tag(),
+            new Locale('uk', isLoadedByWordPress: true),
+        );
+
+        self::assertSame($isLocalized, $result->isLocalized());
+    }
+
+    /**
+     * @return iterable<string, array{Result, Result, bool}>
+     */
+    public static function formattedResults(): iterable
+    {
+        yield 'a formatter that localizes a stored value' => [
+            Result::withValue('5'),
+            Result::withLocalizedValue('5,0'),
+            true,
+        ];
+        yield 'a formatter that writes words to translate' => [
+            Result::withLocalizedValue('5'),
+            Result::withValue('5 years'),
+            false,
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('formattedResults')]
+    public function takesTheWordOfAFormatterOnItsText(
+        Result $given,
+        Result $formatted,
+        bool $isLocalized,
+    ): void {
+        $formatResult = $this->formatResult(new FormatterSpy(
+            'number',
+            static fn(): array => [],
+            static fn(): Description => new Description('number'),
+            static fn(): Result => $formatted,
+        ));
+
+        $result = $formatResult(
+            $given,
+            self::tag('number'),
+            new Locale('uk', isLoadedByWordPress: true),
+        );
+
+        self::assertSame($isLocalized, $result->isLocalized());
+    }
+
+    /**
      * a formatter may give a text that it kept with its placeholders
      */
     #[Test]

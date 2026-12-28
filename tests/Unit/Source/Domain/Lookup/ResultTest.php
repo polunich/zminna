@@ -22,6 +22,16 @@ final class ResultTest extends TestCase
     }
 
     #[Test]
+    public function tellsALocalizedValueFromOneToTranslate(): void
+    {
+        $localized = Result::withLocalizedValue('1.234,5');
+
+        self::assertSame('1.234,5', $localized->value());
+        self::assertTrue($localized->isLocalized());
+        self::assertFalse(Result::withValue('rabbit')->isLocalized());
+    }
+
+    #[Test]
     public function holdsAnEmptyValue(): void
     {
         self::assertSame('', Result::withValue('')->value());

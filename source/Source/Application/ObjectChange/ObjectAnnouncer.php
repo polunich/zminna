@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Application\ObjectChange;
 
+use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
+use Polunich\Zminna\Shared\Application\ObjectReadException;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Application\Report\Failure;
 use Polunich\Zminna\Source\Application\Report\FailureReports;
 use Polunich\Zminna\Source\Application\Report\Notification;
 use Polunich\Zminna\Source\Application\ValueChange\AnnounceChange;
 use Polunich\Zminna\Source\Domain\Lookup\ArgumentSet;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
 use Polunich\Zminna\Tag\Domain\Grammar;
 
 /**
  * announces the changes of the built-in sources
- * by the objects of WordPress that changed
+ * by the objects of WordPress that changed.
+ * a tag that names an object may show its translation, another object,
+ * so a change of one is announced for all that translate each other
  *
  * @internal
  */
@@ -32,35 +36,41 @@ final readonly class ObjectAnnouncer
 
     public function __construct(
         private AnnounceChange $announceChange,
+        private ObjectTranslations $objectTranslations,
         private FailureReports $failureReports,
     ) {
         $this->grammar = new Grammar();
     }
 
     /**
-     * announces every value of the objects,
-     * those of many objects through several announcements
+     * announces every value of the objects and of their translations,
+     * those of many objects through several announcements,
+     * and every value of the source of the type
+     * where a read of the translations fails
      *
      * @param iterable<int> $ids
      */
     public function announceObjects(ObjectType $type, iterable $ids): void
     {
-        $argumentSets = [];
+        foreach (self::chunks($ids) as $chunk) {
+            $groupMemberIds = $this->groupMemberIds($type, $chunk);
 
-        foreach ($ids as $id) {
-            $argumentSets[] = new ArgumentSet(['id' => (string) $id]);
-
-            if (count($argumentSets) === self::MAX_OBJECT_COUNT) {
-                $this->announce($type, $argumentSets);
-                $argumentSets = [];
+            if ($groupMemberIds === null) {
+                return;
             }
-        }
 
-        $this->announce($type, $argumentSets);
+            $this->announceEveryValue(
+                $type,
+                array_values(array_unique(array_merge(...$groupMemberIds))),
+            );
+        }
     }
 
     /**
-     * announces the values of the meta keys, each of its object.
+     * announces the values of the meta keys, each of its object
+     * and of the translations of the object,
+     * and every value of the source of the type
+     * where the read of the translations fails.
      * a key that no tag can give is left out
      *
      * @param list<array{int, string}> $keysOfObjects the ID of the object
@@ -68,13 +78,27 @@ final readonly class ObjectAnnouncer
      */
     public function announceMeta(ObjectType $type, array $keysOfObjects): void
     {
+        $keysOfObjects = array_values(array_filter(
+            $keysOfObjects,
+            fn(array $keyOfObject): bool
+                => $this->grammar->acceptsValue($keyOfObject[1]),
+        ));
+        $groupMemberIds = $this->groupMemberIds(
+            $type,
+            array_values(array_unique(array_column($keysOfObjects, 0))),
+        );
+
+        if ($groupMemberIds === null) {
+            return;
+        }
+
         $argumentSets = [];
 
         foreach ($keysOfObjects as [$objectId, $key]) {
-            if ($this->grammar->acceptsValue($key)) {
+            foreach ($groupMemberIds[$objectId] as $id) {
                 $argumentSets[] = new ArgumentSet([
                     'meta' => $key,
-                    'id' => (string) $objectId,
+                    'id' => (string) $id,
                 ]);
             }
         }
@@ -107,6 +131,67 @@ final readonly class ObjectAnnouncer
 
         foreach ($types as $type) {
             $this->announceEveryObject($type);
+        }
+    }
+
+    /**
+     * the IDs in parts of at most as many as one announcement names;
+     * the last part may be empty
+     *
+     * @param iterable<int> $ids
+     *
+     * @return \Generator<list<int>>
+     */
+    private static function chunks(iterable $ids): \Generator
+    {
+        $chunk = [];
+
+        foreach ($ids as $id) {
+            $chunk[] = $id;
+
+            if (count($chunk) === self::MAX_OBJECT_COUNT) {
+                yield $chunk;
+
+                $chunk = [];
+            }
+        }
+
+        yield $chunk;
+    }
+
+    /**
+     * the objects and those that translate each of them,
+     * or null where their read failed,
+     * which is announced as a change of every object
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, list<int>>|null
+     */
+    private function groupMemberIds(ObjectType $type, array $ids): ?array
+    {
+        try {
+            return $this->objectTranslations->groupMemberIds($type, $ids);
+        } catch (ObjectReadException $exception) {
+            $this->announceUnreadObjects($exception, $type);
+
+            return null;
+        }
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function announceEveryValue(ObjectType $type, array $ids): void
+    {
+        $argumentSets = array_map(
+            static fn(int $id): ArgumentSet
+                => new ArgumentSet(['id' => (string) $id]),
+            $ids,
+        );
+
+        foreach (array_chunk($argumentSets, self::MAX_OBJECT_COUNT) as $chunk) {
+            $this->announce($type, $chunk);
         }
     }
 

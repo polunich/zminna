@@ -8,8 +8,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Source\Presentation\Hook\PostTypeChangeCallbacks;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
-final class PostTypeChangeCallbacksTest extends ChangeCallbacksTestCase
+final class PostTypeChangeCallbacksTest extends AnnouncementTestCase
 {
     /**
      * WordPress writes the type through SQL.

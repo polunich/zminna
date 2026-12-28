@@ -111,7 +111,7 @@ final class WordPressFailureReportsTest extends WordPressTestCase
      */
     #[Test]
     #[DataProvider('failures')]
-    public function wordsAFailureInTheLanguageOfTheSite(
+    public function wordsAFailureInTheLocaleOfTheSite(
         Failure $failure,
         array $arguments,
         string $message,

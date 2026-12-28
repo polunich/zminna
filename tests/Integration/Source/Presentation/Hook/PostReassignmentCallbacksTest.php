@@ -8,8 +8,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
 use Polunich\Zminna\Source\Presentation\Hook\PostReassignmentCallbacks;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
-final class PostReassignmentCallbacksTest extends ChangeCallbacksTestCase
+final class PostReassignmentCallbacksTest extends AnnouncementTestCase
 {
     /**
      * a listener that reads the values anew gets those after the change:

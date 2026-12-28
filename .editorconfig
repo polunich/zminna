@@ -22,6 +22,10 @@ max_line_length = unset
 [phpstan.dist.neon]
 max_line_length = unset
 
+# sha256sum reads the sum and the name of a file from one line
+[*.sha256]
+max_line_length = unset
+
 # `make openapi` writes the contract, and JSON has no way to break a string
 [documentation/openapi.json]
 max_line_length = unset

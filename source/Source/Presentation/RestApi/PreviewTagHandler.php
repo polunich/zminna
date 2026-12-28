@@ -69,7 +69,7 @@ final readonly class PreviewTagHandler implements Handler
             ])))
             ->tag('tags')
             ->description(
-                'the value of one tag as a visitor in the locale with the request data sees it, as text that is not escaped, or the reason that it has none. the locale is the code of a locale of the site. the request data are strings, since a query string carries text without its type.',
+                'the value of one tag as a visitor in the locale with the request data sees it, as text that is not escaped, or the reason that it has none. a plugin that translates the finished page has no part in it: the words that it would translate show untranslated. the locale is the code of a locale of the site. the request data are strings, since a query string carries text without its type.',
             );
     }
 

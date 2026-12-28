@@ -12,6 +12,7 @@ use Polunich\Zminna\Shared\Infrastructure\WordPressCurrentHooks;
 use Polunich\Zminna\Shared\Infrastructure\WordPressLifecycle;
 use Polunich\Zminna\Shared\Infrastructure\WordPressRuntimeCache;
 use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
+use Polunich\Zminna\Shared\Presentation\Hook\GuardedHookCallbacks;
 use Polunich\Zminna\Shared\Presentation\RestApi\EndpointContainer;
 
 /**
@@ -55,7 +56,13 @@ final class CompositionRoot
         $currentHooks = new WordPressCurrentHooks();
         $extensionCalls = new ExtensionCalls($currentHooks);
         $latePlaceholderReplacer = new LatePlaceholderReplacer();
-        $localeComposition = new LocaleComposition($lifecycle, $extensionCalls);
+        $localeComposition = new LocaleComposition(
+            $lifecycle,
+            $sites,
+            $runtimeCache,
+            $extensionCalls,
+            new GuardedHookCallbacks(),
+        );
         $sourceComposition = new SourceComposition(
             $lifecycle,
             $sites,

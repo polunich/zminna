@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Locale\Application\TranslationPlugin;
 
 /**
- * the texts of the values that show in the response, each once,
+ * the texts of the values that show in the response
+ * and hold nothing to translate, each once,
  * as they are and as HTML holds them,
- * which a plugin that translates the output keeps untranslated:
- * they are in the language of the page already.
+ * which a plugin that translates the output keeps untranslated.
  * without such a plugin nobody asks for them, and none is recorded
  *
  * @internal

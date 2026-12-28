@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Infrastructure\Formatting;
 
 use Polunich\Zminna\Locale\Application\CoreLocale;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Source\Application\Formatter;
 use Polunich\Zminna\Source\Application\Report\Failure;
 use Polunich\Zminna\Source\Application\Report\FailureReports;
@@ -83,11 +84,9 @@ final class DecimalFormatter implements Formatter
 
         $rounded = self::rounded($number, $formatting, $number->scale());
 
-        if ($rounded === null) {
-            return Result::withoutValue(Reason::ArgumentsInvalid);
-        }
-
-        return Result::withValue($this->text($rounded, $formatting));
+        return $rounded === null
+            ? Result::withoutValue(Reason::ArgumentsInvalid)
+            : $this->resultIn($formatting->locale(), $rounded);
     }
 
     /**
@@ -111,19 +110,21 @@ final class DecimalFormatter implements Formatter
     }
 
     /**
-     * the number in the locale of the formatting,
+     * the number in the locale,
      * with as many digits after the separator as it has
      */
-    public function text(Decimal $number, Formatting $formatting): string
+    public function resultIn(Locale $locale, Decimal $number): Result
     {
-        $locale = $formatting->locale();
-
         if ($locale->isLoadedByWordPress()) {
-            return $this->wordPressNumbers->numberText($number);
+            return Result::withLocalizedValue(
+                $this->wordPressNumbers->numberText($number),
+            );
         }
 
         if ($this->icuLocales->holds($locale)) {
-            return $this->icuNumbers->numberText($locale, $number);
+            return Result::withLocalizedValue(
+                $this->icuNumbers->numberText($locale, $number),
+            );
         }
 
         $this->failureReports->reportOnce(
@@ -133,7 +134,7 @@ final class DecimalFormatter implements Formatter
             $this->coreLocale->translationLocaleCode()->text(),
         );
 
-        return $this->wordPressNumbers->numberText($number);
+        return Result::withValue($this->wordPressNumbers->numberText($number));
     }
 
     /**

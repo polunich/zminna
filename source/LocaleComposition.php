@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Polunich\Zminna;
 
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Application\CoreTranslations;
 use Polunich\Zminna\Locale\Application\ListLocales;
+use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
 use Polunich\Zminna\Locale\Application\PageLocale;
-use Polunich\Zminna\Locale\Application\Report\FailureReports;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\HeaderTranslationPlugin;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\OutputTranslationPlugin;
@@ -16,13 +15,14 @@ use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\ShownValues;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\GlobalFunctions;
-use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo;
+use Polunich\Zminna\Locale\Infrastructure\PluginFunction\StaticProperty;
+use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo\Bogo;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\GTranslate;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Polylang;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\TranslatePress;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Weglot;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\WpGlobus;
-use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Wpml;
+use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Wpml\Wpml;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\WpMultilang;
 use Polunich\Zminna\Locale\Infrastructure\WordPressCoreTranslations;
 use Polunich\Zminna\Locale\Infrastructure\WordPressFailureReports;
@@ -32,7 +32,10 @@ use Polunich\Zminna\Locale\Presentation\Hook\PreservedWordsCallbacks;
 use Polunich\Zminna\Locale\Presentation\Hook\VaryHeaderCallbacks;
 use Polunich\Zminna\Locale\Presentation\RestApi\ListLocalesHandler;
 use Polunich\Zminna\Shared\Application\ExtensionCalls;
+use Polunich\Zminna\Shared\Application\HookCallbacks;
 use Polunich\Zminna\Shared\Application\Lifecycle;
+use Polunich\Zminna\Shared\Application\RuntimeCache;
+use Polunich\Zminna\Shared\Application\Sites;
 use Polunich\Zminna\Shared\Presentation\RestApi\Refusals;
 
 /**
@@ -47,6 +50,10 @@ final readonly class LocaleComposition
 
     public ShownValues $shownValues;
 
+    public Plugins $translationPlugins;
+
+    public ObjectTranslations $objectTranslations;
+
     public PageLocale $pageLocale;
 
     public SiteLocales $siteLocales;
@@ -59,17 +66,46 @@ final readonly class LocaleComposition
 
     private VaryHeaderCallbacks $varyHeaderCallbacks;
 
+    private Bogo $bogo;
+
+    private WpMultilang $wpMultilang;
+
+    private Wpml $wpml;
+
     public function __construct(
         Lifecycle $lifecycle,
+        Sites $sites,
+        RuntimeCache $runtimeCache,
         ExtensionCalls $extensionCalls,
+        HookCallbacks $hookCallbacks,
     ) {
         $this->wrongUseReports = new WordPressWrongUseReports();
         $failureReports = new WordPressFailureReports();
         $coreTranslations = new WordPressCoreTranslations($failureReports);
-        $translationPlugins = self::translationPlugins(
-            $coreTranslations,
-            $failureReports,
+        $functions = new GlobalFunctions();
+        $this->bogo = new Bogo(
+            $functions,
+            new StaticProperty('Bogo_POMO', 'mo'),
+            $hookCallbacks,
+            $sites,
+            $runtimeCache,
         );
+        $this->wpMultilang = new WpMultilang($functions, $hookCallbacks);
+        $this->wpml = new Wpml($hookCallbacks);
+        // the first active one names the locale of the page:
+        // those that set the locale of WordPress come before those
+        // that only translate the output, and WPML comes last,
+        // since Polylang and TranslatePress answer its filters as well
+        $translationPlugins = [
+            new Polylang($functions, $hookCallbacks),
+            new TranslatePress($functions),
+            $this->bogo,
+            $this->wpMultilang,
+            new WpGlobus($functions),
+            new Weglot($functions, $coreTranslations, $failureReports),
+            new GTranslate($functions),
+            $this->wpml,
+        ];
         $outputTranslators = array_values(array_filter(
             $translationPlugins,
             static fn(TranslationPlugin $plugin): bool
@@ -91,6 +127,8 @@ final readonly class LocaleComposition
             $extensionCalls,
         );
         $plugins = new Plugins($translationPlugins, $extensionCalls);
+        $this->translationPlugins = $plugins;
+        $this->objectTranslations = new ObjectTranslations($plugins);
         $hooks = new WordPressHooks();
         $this->siteLocales = new SiteLocales(
             $plugins,
@@ -118,6 +156,9 @@ final readonly class LocaleComposition
     {
         $this->preservedWordsCallbacks->addHooks();
         $this->varyHeaderCallbacks->addHooks();
+        $this->bogo->addHooks();
+        $this->wpMultilang->addHooks();
+        $this->wpml->addHooks();
     }
 
     /**
@@ -132,33 +173,6 @@ final readonly class LocaleComposition
                 $this->listLocales,
                 new Refusals($this->wrongUseReports),
             ),
-        ];
-    }
-
-    /**
-     * the translation plugins, of which the first active one
-     * names the locale of the page:
-     * those that set the locale of WordPress come before those
-     * that only translate the output, and WPML comes last,
-     * since Polylang and TranslatePress answer its filters as well
-     *
-     * @return list<TranslationPlugin>
-     */
-    private static function translationPlugins(
-        CoreTranslations $coreTranslations,
-        FailureReports $failureReports,
-    ): array {
-        $functions = new GlobalFunctions();
-
-        return [
-            new Polylang($functions),
-            new TranslatePress($functions),
-            new Bogo($functions),
-            new WpMultilang($functions),
-            new WpGlobus($functions),
-            new Weglot($functions, $coreTranslations, $failureReports),
-            new GTranslate($functions),
-            new Wpml(),
         ];
     }
 }

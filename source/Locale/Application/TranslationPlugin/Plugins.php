@@ -25,10 +25,28 @@ final readonly class Plugins
         private ExtensionCalls $extensionCalls,
     ) {}
 
+    /**
+     * @return list<TranslationPlugin>
+     */
+    public function all(): array
+    {
+        return $this->plugins;
+    }
+
+    /**
+     * whether the plugin is the one that answers for the site
+     */
+    public function isActive(TranslationPlugin $plugin): bool
+    {
+        return $this->withActive(
+            static fn(?TranslationPlugin $active): bool => $active === $plugin,
+        );
+    }
+
     public function hasActive(): bool
     {
-        return $this->extensionCalls->make(
-            fn(): bool => $this->active() !== null,
+        return $this->withActive(
+            static fn(?TranslationPlugin $plugin): bool => $plugin !== null,
         );
     }
 
@@ -39,8 +57,9 @@ final readonly class Plugins
      */
     public function pageLocaleCode(): ?Code
     {
-        return $this->extensionCalls->make(
-            fn(): ?Code => $this->active()?->pageLocaleCode(),
+        return $this->withActive(
+            static fn(?TranslationPlugin $plugin): ?Code
+                => $plugin?->pageLocaleCode(),
         );
     }
 
@@ -50,8 +69,9 @@ final readonly class Plugins
      */
     public function takesLocaleFromHeader(): bool
     {
-        return $this->extensionCalls->make(
-            fn(): bool => $this->active() instanceof HeaderTranslationPlugin,
+        return $this->withActive(
+            static fn(?TranslationPlugin $plugin): bool
+                => $plugin instanceof HeaderTranslationPlugin,
         );
     }
 
@@ -64,8 +84,41 @@ final readonly class Plugins
      */
     public function locales(): ?array
     {
+        return $this->withActive(
+            static fn(?TranslationPlugin $plugin): ?array
+                => $plugin?->locales(),
+        );
+    }
+
+    /**
+     * the text of the locale out of a stored text
+     * that may hold its translations to several locales,
+     * or the text as it is, where the active plugin keeps none in a text
+     */
+    public function textIn(Code $locale, string $text): string
+    {
+        return $this->withActive(
+            static fn(?TranslationPlugin $plugin): string
+                => $plugin instanceof MultilingualTextTranslationPlugin
+                    ? $plugin->textIn($locale, $text)
+                    : $text,
+        );
+    }
+
+    /**
+     * makes the call with the active plugin, or with null where none is,
+     * and gives what it returns
+     *
+     * @template T
+     *
+     * @param \Closure(?TranslationPlugin): T $call
+     *
+     * @return T
+     */
+    public function withActive(\Closure $call): mixed
+    {
         return $this->extensionCalls->make(
-            fn(): ?array => $this->active()?->locales(),
+            fn(): mixed => $call($this->active()),
         );
     }
 

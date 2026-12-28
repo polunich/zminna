@@ -21,8 +21,8 @@ interface Describable
      * a source that describes a parameter of a reserved name,
      * `source`, `format` or one that starts with `format_`,
      * is listed without its description.
-     * the labels are in the language of the request,
-     * which the plugin translates in its own text domain
+     * the labels are in the locale of the request,
+     * through the text domain of the plugin
      */
     public function description(): Description;
 }

@@ -16,8 +16,8 @@ final readonly class Choice
     /**
      * @api
      *
-     * @param string $label the label in the language of the request,
-     *        which the plugin translates in its own text domain
+     * @param string $label the label in the locale of the request,
+     *        through the text domain of the plugin
      *
      * @throws \InvalidArgumentException when the value
      *         is outside the grammar of a tag

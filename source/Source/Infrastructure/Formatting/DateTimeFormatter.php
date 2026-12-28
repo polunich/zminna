@@ -29,7 +29,7 @@ use Polunich\Zminna\Source\Domain\Lookup\Result;
  * of the general settings;
  * otherwise through the data of ICU,
  * by default with the long date and the short time of the locale,
- * since the formats of the site belong to the language of the site;
+ * since the formats of the site belong to the locale of the site;
  * without them, through `wp_date()` all the same,
  * which this formatter reports
  *
@@ -122,11 +122,17 @@ final class DateTimeFormatter implements Formatter
         $pattern = $formatting->argument('pattern');
 
         if ($locale->isLoadedByWordPress()) {
-            return $this->wordPressResult($date, $pattern);
+            $text = $this->wordPressText($date, $pattern);
+
+            return $text === null
+                ? Result::withoutValue(Reason::ValueNotFormatted)
+                : Result::withLocalizedValue($text);
         }
 
         if ($this->icuLocales->holds($locale)) {
-            return Result::withValue($this->icuText($locale, $date, $pattern));
+            return Result::withLocalizedValue(
+                $this->icuText($locale, $date, $pattern),
+            );
         }
 
         $this->failureReports->reportOnce(
@@ -135,8 +141,11 @@ final class DateTimeFormatter implements Formatter
             $locale->code(),
             $this->coreLocale->translationLocaleCode()->text(),
         );
+        $text = $this->wordPressText($date, $pattern);
 
-        return $this->wordPressResult($date, $pattern);
+        return $text === null
+            ? Result::withoutValue(Reason::ValueNotFormatted)
+            : Result::withValue($text);
     }
 
     /**
@@ -160,19 +169,16 @@ final class DateTimeFormatter implements Formatter
 
     /**
      * the date through `wp_date()`,
-     * in the pattern or the formats of the general settings
+     * in the pattern or the formats of the general settings,
+     * or null when it gives no text
      */
-    private function wordPressResult(
+    private function wordPressText(
         \DateTimeInterface $date,
         ?string $pattern,
-    ): Result {
-        $text = $pattern === null
+    ): ?string {
+        return $pattern === null
             ? $this->siteText($date)
-            : self::wordPressText($date, $pattern);
-
-        return $text === null
-            ? Result::withoutValue(Reason::ValueNotFormatted)
-            : Result::withValue($text);
+            : self::patternText($date, $pattern);
     }
 
     /**
@@ -201,7 +207,7 @@ final class DateTimeFormatter implements Formatter
     ): ?string {
         $format = get_option($option);
 
-        return is_string($format) ? self::wordPressText($date, $format) : null;
+        return is_string($format) ? self::patternText($date, $format) : null;
     }
 
     /**
@@ -230,7 +236,7 @@ final class DateTimeFormatter implements Formatter
         );
     }
 
-    private static function wordPressText(
+    private static function patternText(
         \DateTimeInterface $date,
         string $format,
     ): ?string {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Application\ObjectChange;
 
+use Polunich\Zminna\Shared\Application\ObjectReadException;
+
 /**
  * the cleaning of the caches of WordPress,
  * whose actions name the objects that change

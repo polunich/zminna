@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\DependentObject;
 
+use Polunich\Zminna\Shared\Infrastructure\Database;
 use Polunich\Zminna\Source\Application\DependentObject\StoredPosts;
 use Polunich\Zminna\Source\Domain\Object\PostChange;
-use Polunich\Zminna\Source\Infrastructure\Object\Database;
 
 /**
  * reads a post through SQL:

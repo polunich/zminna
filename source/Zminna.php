@@ -175,6 +175,8 @@ interface Zminna
      * formatted in the locale,
      * and given as text that is not escaped,
      * whether or not the request keeps the tags.
+     * a plugin that translates the finished page has no part in it:
+     * the words that it would translate show untranslated.
      * a text that is not exactly one self-closing or opening tag,
      * request data that are no scalars under string keys,
      * a call before the end of `init`

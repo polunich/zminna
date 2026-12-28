@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Presentation\Hook;
 
+use Polunich\Zminna\Shared\Domain\ObjectIds;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedCallback;
-use Polunich\Zminna\Shared\Presentation\Hook\HookArguments;
 use Polunich\Zminna\Source\Application\DependentObject\PostChangeTracker;
 
 /**
@@ -55,7 +55,7 @@ final readonly class AttachmentChangeCallbacks
 
     private function changeParent(mixed $attachmentId): void
     {
-        $id = HookArguments::id($attachmentId);
+        $id = ObjectIds::idFrom($attachmentId);
 
         if ($id !== null) {
             $this->postChangeTracker->changeParent($id);
@@ -64,7 +64,7 @@ final readonly class AttachmentChangeCallbacks
 
     private function refreshAttachments(mixed $postId): void
     {
-        $id = HookArguments::id($postId);
+        $id = ObjectIds::idFrom($postId);
 
         if ($id !== null) {
             $this->postChangeTracker->refreshAttachments($id);

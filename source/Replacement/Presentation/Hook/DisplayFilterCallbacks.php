@@ -11,8 +11,8 @@ use Polunich\Zminna\Replacement\Application\Replacer\Replacer;
 use Polunich\Zminna\Replacement\Application\Report\Notification;
 use Polunich\Zminna\Replacement\Application\Report\WrongUseReports;
 use Polunich\Zminna\Replacement\Domain\TextKind;
+use Polunich\Zminna\Shared\Domain\ObjectIds;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedCallback;
-use Polunich\Zminna\Shared\Presentation\Hook\HookArguments;
 use Polunich\Zminna\Source\Application\Reading\Reader;
 use Polunich\Zminna\Tag\Domain\Scanner\Scanner;
 use Polunich\Zminna\Tag\Domain\Tag;
@@ -170,7 +170,7 @@ final class DisplayFilterCallbacks
             return false;
         }
 
-        $id = HookArguments::id($object);
+        $id = ObjectIds::idFrom($object);
         $title = $id === null ? null : $this->postTitles->titleOf($id);
 
         return $title === null || $title === '';

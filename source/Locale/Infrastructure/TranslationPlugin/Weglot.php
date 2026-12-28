@@ -13,13 +13,13 @@ use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 
 /**
- * Weglot, which leaves WordPress in the original language of the site
- * and translates the HTML of the response into the language of the request:
+ * Weglot, which leaves WordPress in the locale of the site
+ * and translates the HTML of the response into that of the request:
  * the locale of the page is that of `weglot_get_current_language()`,
- * but in the original language, which WordPress shows;
- * its locales are that of the original language, the locale of the site,
- * and those of the destination languages
- * of `weglot_get_destination_languages()`, which WordPress does not translate.
+ * or that of WordPress where this is `weglot_get_original_language()`;
+ * its locales are the one of the site
+ * and those of `weglot_get_destination_languages()`,
+ * which WordPress does not translate.
  *
  * its machine translation preserves the words
  * that the filter `weglot_preserve_words_list` gives,

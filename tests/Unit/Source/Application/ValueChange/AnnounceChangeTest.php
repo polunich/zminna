@@ -117,6 +117,7 @@ final class AnnounceChangeTest extends TestCase
                 $this->localeHooks,
                 $this->localeWrongUseReports,
             ),
+            new Plugins([], Extensions::calls()),
             new SitesStub(),
             $this->failureReports,
             new PlaceholderReplacerFake(),

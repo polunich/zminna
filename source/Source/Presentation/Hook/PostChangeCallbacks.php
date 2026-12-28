@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Presentation\Hook;
 
 use Polunich\Zminna\Shared\Application\Sites;
+use Polunich\Zminna\Shared\Domain\ObjectIds;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedCallback;
-use Polunich\Zminna\Shared\Presentation\Hook\HookArguments;
 use Polunich\Zminna\Source\Application\DependentObject\PostChangeTracker;
 use Polunich\Zminna\Source\Application\ObjectChange\CacheCleaning;
 use Polunich\Zminna\Source\Application\ObjectChange\ValuesBySite;
@@ -84,7 +84,7 @@ final readonly class PostChangeCallbacks
 
     private function beginUpdate(mixed $postId): void
     {
-        $id = HookArguments::id($postId);
+        $id = ObjectIds::idFrom($postId);
 
         if ($id !== null) {
             $this->postChangeTracker->beginUpdate($id);
@@ -99,7 +99,7 @@ final readonly class PostChangeCallbacks
      */
     private function endUpdate(mixed $postId, mixed $postBefore): void
     {
-        $id = HookArguments::id($postId);
+        $id = ObjectIds::idFrom($postId);
 
         if ($id !== null) {
             $this->postChangeTracker->endUpdate(
@@ -140,7 +140,7 @@ final readonly class PostChangeCallbacks
 
     private function endDeletion(mixed $postId): void
     {
-        $id = HookArguments::id($postId);
+        $id = ObjectIds::idFrom($postId);
 
         if ($id !== null) {
             $this->postChangeTracker->endDeletion($id);
@@ -171,7 +171,7 @@ final readonly class PostChangeCallbacks
      */
     private function endDeletionOfCleanedAttachment(mixed $postId): void
     {
-        $id = HookArguments::id($postId);
+        $id = ObjectIds::idFrom($postId);
 
         if ($id !== null && $this->deletedAttachments->get($id) !== null) {
             $this->deletedAttachments->remove($id);

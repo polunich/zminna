@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Presentation\Hook;
 
 use Polunich\Zminna\Shared\Application\Sites;
+use Polunich\Zminna\Shared\Domain\ObjectIds;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedCallback;
-use Polunich\Zminna\Shared\Presentation\Hook\HookArguments;
 use Polunich\Zminna\Source\Application\ObjectChange\ObjectAnnouncer;
 use Polunich\Zminna\Source\Application\ObjectChange\ValuesBySite;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
 
 /**
  * announces the users who take over the posts of a user
@@ -45,7 +45,7 @@ final readonly class PostReassignmentCallbacks
             fn(mixed $id, mixed $newAuthorId) => $this->objectAnnouncer
                 ->announceObjects(
                     ObjectType::User,
-                    HookArguments::ids($newAuthorId),
+                    ObjectIds::idsFrom($newAuthorId),
                 ),
             10,
             2,
@@ -69,8 +69,8 @@ final readonly class PostReassignmentCallbacks
      */
     private function noteNewAuthor(mixed $userId, mixed $newAuthorId): void
     {
-        $id = HookArguments::id($userId);
-        $newId = HookArguments::id($newAuthorId);
+        $id = ObjectIds::idFrom($userId);
+        $newId = ObjectIds::idFrom($newAuthorId);
 
         if ($id !== null && $newId !== null) {
             $this->newAuthors->set($id, $newId);
@@ -85,7 +85,7 @@ final readonly class PostReassignmentCallbacks
      */
     private function announceNewAuthor(mixed $userId): void
     {
-        $id = HookArguments::id($userId);
+        $id = ObjectIds::idFrom($userId);
         $newAuthorId = $id === null
             ? null
             : $this->newAuthors->get($id);

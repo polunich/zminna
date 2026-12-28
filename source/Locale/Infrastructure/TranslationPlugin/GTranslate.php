@@ -11,13 +11,13 @@ use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 /**
  * GTranslate, whose paid plans translate the HTML of the response
  * on their own servers: such a server asks the site
- * for the page in the original language,
- * with the code of the language of the visitor in the header `X-GT-Lang`,
- * which names the locale of the page.
+ * for the page as WordPress shows it,
+ * and names the locale of the visitor, that of the page,
+ * in the header `X-GT-Lang`.
  * the free widget translates in the browser,
- * where no request carries the language.
- * GTranslate offers no list of its languages:
- * a site gives their locales through the filter `zminna_locales`.
+ * where no request carries the locale.
+ * GTranslate offers no list of its locales:
+ * a site gives them through the filter `zminna_locales`.
  *
  * GTranslate keeps an element of the class `notranslate` from translation,
  * and offers a plugin no way to keep a text from it

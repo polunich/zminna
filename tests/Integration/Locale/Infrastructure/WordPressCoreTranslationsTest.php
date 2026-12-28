@@ -88,7 +88,7 @@ final class WordPressCoreTranslationsTest extends WordPressTestCase
     }
 
     /**
-     * a user reads the dashboard in a language of the profile,
+     * a user reads the dashboard in the locale of the profile,
      * and a page may be built in another locale
      */
     #[Test]

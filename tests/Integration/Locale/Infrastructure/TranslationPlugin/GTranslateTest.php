@@ -45,7 +45,7 @@ final class GTranslateTest extends WordPressTestCase
 
     #[Test]
     #[DataProvider('headers')]
-    public function givesTheLocaleCodeOfTheHeaderOfTheLanguage(
+    public function givesTheLocaleCodeOfTheHeader(
         string $header,
         ?string $code,
     ): void {
@@ -59,7 +59,7 @@ final class GTranslateTest extends WordPressTestCase
 
     /**
      * the free widget translates in the browser,
-     * and a page in the original language comes without the header
+     * and a page that no server translates comes without the header
      */
     #[Test]
     public function leavesTheLocaleOfAPageWithoutTheHeaderToWordPress(): void

@@ -19,7 +19,7 @@ interface ObjectValues
     public function argument(): string;
 
     /**
-     * the label of its parameter, in the language of the request
+     * the label of its parameter, in the locale of the request
      */
     public function label(): string;
 

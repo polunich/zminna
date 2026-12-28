@@ -30,8 +30,8 @@ final readonly class Description
     /**
      * @api
      *
-     * @param string $label the label in the language of the request,
-     *        which the plugin translates in its own text domain
+     * @param string $label the label in the locale of the request,
+     *        through the text domain of the plugin
      * @param list<Parameter> $parameters the parameters of the source
      *        or of the formatter
      * @param list<ParameterSet> $parameterSets the sets of parameters

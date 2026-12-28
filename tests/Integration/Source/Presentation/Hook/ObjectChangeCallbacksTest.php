@@ -6,12 +6,13 @@ namespace Polunich\Zminna\Tests\Integration\Source\Presentation\Hook;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
 use Polunich\Zminna\Source\Presentation\Hook\ObjectChangeCallbacks;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
+use Polunich\Zminna\Tests\Integration\Source\AnnouncementTestCase;
 
-final class ObjectChangeCallbacksTest extends ChangeCallbacksTestCase
+final class ObjectChangeCallbacksTest extends AnnouncementTestCase
 {
     /**
      * @return iterable<string, array{ObjectType}>

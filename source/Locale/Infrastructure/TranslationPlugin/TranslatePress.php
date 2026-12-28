@@ -11,7 +11,7 @@ use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginLocales;
 
 /**
  * TranslatePress, which sets the locale of WordPress
- * to the language of the request,
+ * to that of the request,
  * so that WordPress gives the locale of the page;
  * its locales are those of the published languages
  * of `trp_custom_language_switcher()`, whose codes are locale codes.

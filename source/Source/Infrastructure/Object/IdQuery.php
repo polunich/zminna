@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\Object;
 
-use Polunich\Zminna\Source\Application\ObjectChange\ObjectReadException;
+use Polunich\Zminna\Shared\Application\ObjectReadException;
+use Polunich\Zminna\Shared\Infrastructure\Database;
 
 /**
  * a query for the IDs of posts or comments, which reads the database each time.
@@ -57,22 +58,6 @@ final class IdQuery
         array $values,
     ): \Generator {
         return self::ids('comments', 'comment_ID', $condition, $values);
-    }
-
-    /**
-     * the placeholders of `wpdb` for the values of an `IN`
-     *
-     * @param non-empty-list<int>|non-empty-list<string> $values
-     *
-     * @return literal-string
-     */
-    public static function placeholders(array $values): string
-    {
-        return implode(', ', array_fill(
-            0,
-            count($values),
-            is_int($values[0]) ? '%d' : '%s',
-        ));
     }
 
     /**

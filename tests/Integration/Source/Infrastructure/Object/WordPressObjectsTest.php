@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Tests\Integration\Source\Infrastructure\Object;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Infrastructure\Object\Comments;
 use Polunich\Zminna\Source\Infrastructure\Object\Posts;
 use Polunich\Zminna\Source\Infrastructure\Object\Terms;

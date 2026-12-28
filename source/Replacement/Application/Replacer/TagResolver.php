@@ -18,8 +18,7 @@ use Polunich\Zminna\Tag\Domain\Tag;
 /**
  * resolves tags to what takes their place in a text:
  * reads each on its site, encodes its value for each kind of text sink,
- * records it in `ShownValues`,
- * so that a plugin that translates the output keeps it untranslated,
+ * records in `ShownValues` a value that holds nothing to translate,
  * and fires `zminna_tag_unresolved` for each tag without a value
  *
  * @internal
@@ -86,8 +85,8 @@ final readonly class TagResolver
 
     /**
      * the value of the result, or nothing for a result without one.
-     * the value is recorded both as it is and as HTML holds it,
-     * since a plain text may end up in the HTML of the response as well
+     * a value that holds nothing to translate is recorded as it is
+     * and as HTML holds it, since the response may show either form
      */
     public function prepareInsertion(Result $result): Insertion
     {
@@ -97,7 +96,10 @@ final readonly class TagResolver
 
         $value = (string) $result->value();
         $html = $this->htmlEscaper->escaped($value);
-        $this->shownValues->add($value, $html);
+
+        if (self::staysUntranslated($result)) {
+            $this->shownValues->add($value, $html);
+        }
 
         return new Insertion(
             $value,
@@ -105,6 +107,17 @@ final readonly class TagResolver
             $this->htmlEscaper->escapedInBlockDelimiter($value),
             $this->htmlEscaper->escapedInInteractivityContext($value),
         );
+    }
+
+    /**
+     * whether the value holds nothing to translate:
+     * it is in the locale of the page already, or has no letter,
+     * as a stored number that changes within a sentence
+     */
+    private static function staysUntranslated(Result $result): bool
+    {
+        return $result->isLocalized()
+            || preg_match('/\p{L}/u', (string) $result->value()) !== 1;
     }
 
     /**

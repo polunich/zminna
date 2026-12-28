@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Application\ObjectChange;
 
+use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Shared\Application\Sites;
-use Polunich\Zminna\Source\Domain\Object\ObjectType;
+use Polunich\Zminna\Shared\Domain\ObjectType;
 
 /**
  * announces the meta keys that change.
