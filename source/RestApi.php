@@ -34,7 +34,7 @@ final class RestApi
     /**
      * the version of the plugin, which the contract of the routes carries
      */
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.0.0-rc.1';
 
     /**
      * the routes, each with its handler and its permission

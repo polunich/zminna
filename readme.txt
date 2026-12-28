@@ -3,7 +3,7 @@ tags: dynamic content, placeholders, custom fields, meta, variables
 requires at least: 6.5
 tested up to: 7.2
 requires PHP: 8.3
-stable tag: 1.0.0
+stable tag: 1.0.0-rc.1
 license: GPL-2.0-or-later
 license URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -125,5 +125,5 @@ the public API.
 
 == changelog ==
 
-= 1.0.0 =
-* first release.
+= 1.0.0-rc.1 =
+* release candidate of the first release.
