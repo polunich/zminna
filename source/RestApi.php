@@ -32,11 +32,6 @@ use Polunich\Zminna\Source\Presentation\RestApi\WriteTagHandler;
 final class RestApi
 {
     /**
-     * the version of the plugin, which the contract of the routes carries
-     */
-    public const VERSION = '1.0.0-rc.1';
-
-    /**
      * the routes, each with its handler and its permission
      * as classes that the container of the API gives.
      * the contract is written from it without WordPress,
@@ -46,7 +41,7 @@ final class RestApi
     {
         $builder = JsonApi::api(
             name: 'zminna',
-            version: self::VERSION,
+            version: self::version(),
             restNamespace: 'zminna/v1',
         )->languageSources();
         $editPosts = Implementation::service(EditPostsPermission::class);
@@ -67,5 +62,23 @@ final class RestApi
         );
 
         return $builder;
+    }
+
+    /**
+     * the version of the plugin, from the header of its main file:
+     * WordPress reads it there as text,
+     * so a constant would be a second copy of it
+     */
+    private static function version(): string
+    {
+        $file = (string) file_get_contents(dirname(__DIR__) . '/zminna.php');
+
+        if (preg_match('/^ \* version: (\S+)$/m', $file, $field) !== 1) {
+            throw new \LogicException(
+                'the header of zminna.php has no line " * version: ".',
+            );
+        }
+
+        return $field[1];
     }
 }

@@ -1,0 +1,26 @@
+# compares the tag of each release
+# with the version that the header of zminna.php holds
+name: release tag
+
+on:
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: the tag names the version
+    runs-on: ubuntu-24.04
+    # the start of a job and the checkout take up to six seconds,
+    # and the comparison less than one
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make check-tag
+        env:
+          TAG: ${{ github.ref_name }}

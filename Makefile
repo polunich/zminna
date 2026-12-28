@@ -17,6 +17,9 @@ RUN = $(COMPOSE) run --rm --user "$$(id -u):$$(id -g)"
 # as the header of zminna.php names it
 LOWEST_WORDPRESS = $(shell sed -n 's/^ \* requires at least: *//p' zminna.php)
 
+# the version of the plugin, which the same header holds
+PLUGIN_VERSION = $(shell sed -n 's/^ \* version: *//p' zminna.php)
+
 # the commit after which check-messages checks the messages.
 # an empty one checks every message of the history
 export COMMITLINT_FROM ?= main
@@ -130,6 +133,18 @@ openapi: vendor ## writes the OpenAPI contract of the REST API.
 .PHONY: openapi-check
 openapi-check: vendor ## compares the OpenAPI contract of the REST API with its declaration.
 	$(RUN) php composer openapi:check
+
+.PHONY: version
+version: vendor ## writes the version in VERSION into the plugin and into the contract.
+	$(RUN) php sh environment/set-version.sh . "$$VERSION"
+	$(RUN) php composer openapi
+
+.PHONY: check-tag
+check-tag: ## compares the tag in TAG with the version of the plugin.
+	@[ "$$TAG" = 'v$(PLUGIN_VERSION)' ] || { \
+		echo "the tag \"$$TAG\" is not \"v$(PLUGIN_VERSION)\", the version of zminna.php" >&2; \
+		exit 1; \
+	}
 
 # the containers mount a volume over vendor/ of the checkout,
 # which they mount read-only, so that the folder has to be there

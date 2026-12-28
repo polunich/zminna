@@ -147,6 +147,23 @@ plugin ships, `polunich/wp-jsonapi`, `psr/container` and `psr/log`, which
 `Polunich\Zminna\Vendor\` and rewrites their names in `source/`, so that a plugin that ships another
 version of them loads its own. the checkout and the local site load them without the prefix.
 
+## version
+
+the header of `zminna.php` holds the version of the plugin, since WordPress reads it there as text.
+the contract of the REST API takes it from the header, and `make version` writes it into the header
+and the `stable tag` of `readme.txt`, then writes the contract again. the changelog of `readme.txt`
+has a section for each version, written by hand:
+
+    make version VERSION=1.2.3
+
+a version is `X.Y.Z`, or `X.Y.Z-alpha.N`, `X.Y.Z-beta.N` or `X.Y.Z-rc.N` before its release:
+WordPress orders these pre-releases as Semantic Versioning does, but takes `1.0.0-preview.1` for a
+later version than `1.0.0`, so that no site would update from it.
+
+a release is a tag on `main`, `v` and the version. `make check-tag` compares the two:
+
+    make check-tag TAG=v1.2.3
+
 ## Plugin Check
 
 `make plugin-check` checks the [package](#package) with Plugin Check 2.2.0, the tool of the plugin
@@ -207,13 +224,13 @@ the rules of PHPStan in `tools/Style/` check what PHP CS Fixer does not correct.
 `.github/workflows/checks.yml` runs the checks and the tests of this guide on GitHub Actions, for
 each pull request and each push to `main`. its commands are targets of the `Makefile`, so that a
 developer repeats a run on the host. a check that this guide adds or drops is added to the workflow
-or dropped from it in the same commit.
+or dropped from it in the same commit. `.github/workflows/release-tag.yml` runs `make check-tag` on
+each tag that starts with `v`.
 
 ## changes
 
 `main` is the one long-lived branch. each change comes through a short-lived branch that another
-author reviews; its author merges it into `main` by fast-forward and deletes the branch. a release
-is a tag `vX.Y.Z` on `main`.
+author reviews; its author merges it into `main` by fast-forward and deletes the branch.
 
 the code of `source/` is grouped by module, each named by the noun of its concept in the singular:
 `Tag`, `Placeholder`, `Locale`, `Source`, `Replacement`, and `Shared`, which holds what the

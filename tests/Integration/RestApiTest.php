@@ -92,12 +92,19 @@ final class RestApiTest extends WordPressTestCase
     #[Test]
     public function carriesTheVersionOfThePlugin(): void
     {
+        $contract = json_decode(
+            RestApi::define()->build()->openApiJson(),
+            true,
+        );
+        self::assertIsArray($contract);
+        self::assertIsArray($contract['info']);
+
         self::assertSame(
             get_file_data(
                 dirname(__DIR__, 2) . '/zminna.php',
                 ['version' => 'Version'],
             )['version'],
-            RestApi::VERSION,
+            $contract['info']['version'],
         );
     }
 

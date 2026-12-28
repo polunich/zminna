@@ -33,6 +33,15 @@ final class MainFileTest extends TestCase
     }
 
     #[Test]
+    public function describesItsVersionInTheChangelog(): void
+    {
+        self::assertContains(
+            self::header()['Version'],
+            self::changelogVersions(),
+        );
+    }
+
+    #[Test]
     public function requiresThePhpOfTheManifest(): void
     {
         $php = self::header()['RequiresPHP'];
@@ -136,6 +145,28 @@ final class MainFileTest extends TestCase
         self::assertIsInt($end);
 
         return $lines[$end + 1] ?? '';
+    }
+
+    /**
+     * the versions that the changelog of `readme.txt` describes,
+     * each in a section of its own
+     *
+     * @return list<string>
+     */
+    private static function changelogVersions(): array
+    {
+        $lines = self::readmeLines();
+        $start = array_search('== changelog ==', $lines, true);
+        self::assertIsInt($start);
+        $versions = [];
+
+        foreach (array_slice($lines, $start + 1) as $line) {
+            if (preg_match('/\A= (\S+) =\z/', $line, $section) === 1) {
+                $versions[] = $section[1];
+            }
+        }
+
+        return $versions;
     }
 
     /**
