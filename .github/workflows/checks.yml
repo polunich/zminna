@@ -40,12 +40,11 @@ concurrency:
 # its packages of Debian stay those of the day it was built.
 # a job loads the image that the cache holds, and builds one that it does not
 #
-# a job may run three times as long as its slowest run, to the next minute,
+# a job may run three times as long as its slowest run
+# on a GitHub-hosted runner of a private repository, to the next minute,
 # since a runner may be slower.
-# each run started from an empty Docker daemon, as a new runner does,
-# and built its images, as it does where the cache holds none,
-# on a machine the size of a GitHub-hosted runner of a private repository,
-# 2 CPUs and 8 GB
+# the runs that built the image of PHP count as well,
+# since the cache may not hold it
 jobs:
   repository:
     name: mechanical rules
@@ -88,7 +87,7 @@ jobs:
   analysis:
     name: analysis and style
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,7 +102,7 @@ jobs:
   unit:
     name: unit tests, PHP ${{ matrix.php }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 9
     strategy:
       fail-fast: false
       matrix:
@@ -137,7 +136,7 @@ jobs:
       ${{ matrix.database }}, multisite ${{ matrix.multisite }},
       intl ${{ matrix.intl }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -179,7 +178,7 @@ jobs:
   contract:
     name: contract tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 13
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,7 +191,7 @@ jobs:
   plugin-check:
     name: Plugin Check
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
