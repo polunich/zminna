@@ -3,7 +3,7 @@
 /**
  * plugin name: Zminna
  * description: replaces tags in the text of posts with values stored elsewhere.
- * version: 1.0.0-rc.1
+ * version: 1.0.0-rc.2
  * requires at least: 6.5
  * requires PHP: 8.3
  * license: GPL-2.0-or-later

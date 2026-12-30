@@ -3,7 +3,7 @@ tags: dynamic content, placeholders, custom fields, meta, variables
 requires at least: 6.5
 tested up to: 7.2
 requires PHP: 8.3
-stable tag: 1.0.0-rc.1
+stable tag: 1.0.0-rc.2
 license: GPL-2.0-or-later
 license URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -124,6 +124,12 @@ editor. the README of the plugin's repository describes the source, the formatte
 the public API.
 
 == changelog ==
+
+= 1.0.0-rc.2 =
+* second release candidate of the first release.
+* numbers, dates and money follow the numbering system that a locale names: `ar-EG-u-nu-latn`.
+* each site of a network has its own list of locales.
+* the PHP service and the REST API give the BCP 47, CLDR and WordPress identifiers of a locale.
 
 = 1.0.0-rc.1 =
 * release candidate of the first release.
