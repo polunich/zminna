@@ -30,6 +30,14 @@ says whether it is in the locale of the page already.
   the translation gives no value. an empty text is a value. the decision whether a value may be read
   ([0005](0005-refuse-the-values-a-built-in-source-may-not-read.md)) is made for the object that is
   read, so a translation that is not published never shows.
+* a translation serves every locale that has the same name in WordPress
+  ([0022](0022-model-a-locale-after-the-unicode-locale-identifier.md)): the one to the equal locale
+  shows, or else one to a locale that differs in its extensions alone. an extension says how a value
+  is written, not in which words, and the plugins name their locales as WordPress does, without one.
+  no other part of a locale is passed over: a page in `de-AT` shows no translation to `de-DE`.
+* a translation group may hold several objects in one locale, as Polylang lets two languages name
+  the same one: an object in the locale of the page shows itself, and for another object the first
+  of them shows.
 * a read of an object names the locale that it is for and never relies on the locale of the
   request, which differs in a preview
   ([0015](0015-preview-a-tag-in-the-context-of-a-visitor.md)) or in a mail. where a plugin

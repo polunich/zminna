@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Application\Reading\Memo;
 use Polunich\Zminna\Source\Domain\Lookup\Context;
 use Polunich\Zminna\Source\Domain\Lookup\Reason;
@@ -100,21 +101,27 @@ final class MemoTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{Locale}>
+     * @return iterable<string, array{PageLocale}>
      */
-    public static function otherLocales(): iterable
+    public static function otherPageLocales(): iterable
     {
-        yield 'another code' => [
-            new Locale('de_DE', isLoadedByWordPress: true),
+        yield 'another locale' => [
+            new PageLocale(
+                Locale::fromIdentifier('de-DE'),
+                isLoadedByWordPress: true,
+            ),
         ];
-        yield 'the same code, which WordPress did not load' => [
-            new Locale('uk', isLoadedByWordPress: false),
+        yield 'the same locale, which WordPress did not load' => [
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: false,
+            ),
         ];
     }
 
     #[Test]
-    #[DataProvider('otherLocales')]
-    public function tellsLocalesApart(Locale $other): void
+    #[DataProvider('otherPageLocales')]
+    public function tellsPageLocalesApart(PageLocale $other): void
     {
         $memo = new Memo();
         $result = Result::withValue('x');
@@ -169,7 +176,10 @@ final class MemoTest extends TestCase
         $id616 = ['field' => 'name', 'id' => '616'];
         $id617 = ['field' => 'name', 'id' => '617'];
         $german = new Context(
-            new Locale('de_DE', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('de-DE'),
+                isLoadedByWordPress: false,
+            ),
             ['k' => 'v'],
         );
         self::remember($memo, 'acme/a', 1, self::context([]), $id616, $result);
@@ -315,14 +325,15 @@ final class MemoTest extends TestCase
     }
 
     /**
-     * a context of the locale `uk`, which WordPress translates
-     *
      * @param array<string, scalar> $requestData
      */
     private static function context(array $requestData): Context
     {
         return new Context(
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
             $requestData,
         );
     }

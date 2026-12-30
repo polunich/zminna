@@ -109,12 +109,12 @@ final class Memo
 
     private static function call(int $siteId, Context $context): string
     {
-        $locale = $context->locale();
+        $pageLocale = $context->pageLocale();
 
         return serialize([
             $siteId,
-            $locale->code(),
-            $locale->isLoadedByWordPress(),
+            $pageLocale->locale()->identifier(),
+            $pageLocale->isLoadedByWordPress(),
             $context->requestData(),
         ]);
     }

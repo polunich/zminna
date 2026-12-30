@@ -437,11 +437,12 @@ add_action(
 * `results()` gets the arguments of the source's tags at once, each set once and without `source`,
   and returns one `Result` for each, in the same order. the value of an argument is any text of one
   line that an author typed, so a source checks it before it puts it into a query, a path or an
-  address, as the source above does with `id`. `Lookup::locale()` gives the locale of the page (see
-  [locales](#locales)) at the moment of the call, since a translation plugin may choose it after the
-  first values of a request are read; `requestData()` gives the request data under the keys of
-  `requestDataKeys()`. they are input of whoever asks, never a proof of who that is: a visitor
-  writes the query of the address, and whoever may edit posts writes the request data of a preview.
+  address, as the source above does with `id`. `Lookup::pageLocale()` gives the locale of the page
+  (see [locales](#locales)) at the moment of the call, since a translation plugin may choose it
+  after the first values of a request are read; `requestData()` gives the request data under the
+  keys of `requestDataKeys()`. they are input of whoever asks, never a proof of who that is: a
+  visitor writes the query of the address, and whoever may edit posts writes the request data of a
+  preview.
   a source whose values belong to one person, such as the orders of a customer, asks WordPress for
   the user, as by `get_current_user_id()`, and refuses the data of another one. each result is
   remembered by its arguments, the locale, the request data and the site, until the request ends or
@@ -510,11 +511,11 @@ the built-in formatters round a value on its digits, never through a float.
   request, the number has the separators of its translation and passes through the filter
   `number_format_i18n`, as the other numbers of the page do, but holds characters in place of
   entities such as `&nbsp;`. a translation may leave a separator out, where WordPress puts in the
-  comma or the dot of English: `1,234,50` in `pl_PL`. such a number has the separators and the
+  comma or the dot of English: `1,234,50` in `pl-PL`. such a number has the separators and the
   grouping of the data of ICU of the extension intl instead, `1234,50`, in the digits `0` to `9`,
   where the data hold the locale. in another locale it has the digits, the separators and the
-  grouping that the data of ICU give the locale, such as `12,34,567` in `en_IN`, and `1234` in
-  `pl_PL`, which groups a number from five digits. `format_decimals` sets the count of digits after
+  grouping that the data of ICU give the locale, such as `12,34,567` in `en-IN`, and `1234` in
+  `pl-PL`, which groups a number from five digits. `format_decimals` sets the count of digits after
   the separator, from 0 to 100; by default it is that of the number. `format_rounding_mode` sets how
   a half rounds: `half_away_from_zero`, the default, as `round()` does; `half_towards_zero`;
   `half_even`, to an even digit; or `half_odd`, to an odd one.
@@ -546,9 +547,9 @@ the built-in formatters round a value on its digits, never through a float.
   `F` and `M` beside the day of the month, with no word between them, give the name of the month as
   a date holds it, such as the genitive case of Ukrainian; in any other place of the pattern they
   give it as it stands alone, the nominative case in a language that declines it, as `l` and `D`
-  give the name of a day of the week. every number takes the digits of the locale, but for the
-  letters of the time zone (`e`, `I`, `O`, `P`, `p`, `T`, `Z`) and of a whole date (`c`, `r`, `U`),
-  which read the same in every locale.
+  give the name of a day of the week. every number takes the numbering system of the locale, but
+  for the letters of the time zone (`e`, `I`, `O`, `P`, `p`, `T`, `Z`) and of a whole date (`c`,
+  `r`, `U`), which read the same in every locale.
 * `currency` takes a `Money`, or a decimal as text with `format_currency`. where the data of ICU of
   the extension intl hold the locale, they give the symbol of the currency, its place and that of
   the sign: `$1,234.50`. in a locale that WordPress loaded for the request the amount is the one
@@ -559,6 +560,12 @@ the built-in formatters round a value on its digits, never through a float.
   text differs from that of a host with the data. `format_decimals` and `format_rounding_mode` work
   as for `number`, but the default count of digits is that of the currency where the data hold the
   locale.
+
+a locale may name a numbering system by the keyword `nu`, as `ar-EG-u-nu-latn` does, and through the
+data of ICU the values take it in place of the default one of the locale. a system without digits,
+such as the Roman numerals of `roman`, serves dates alone: numbers and money show in the default
+system of the locale. so do all values where ICU does not know the system. either is reported once
+in a request for each locale through `wp_trigger_error()`.
 
 where WordPress did not load the locale for the request, and the data of ICU do not hold the locale
 or intl is not loaded, numbers, dates and times show in the translation of WordPress. that is
@@ -630,19 +637,20 @@ $registry->registerFormatter(new AgeFormatter());
 * `description()` gives the label and the parameters, each a `Parameter` with an optional list of
   `Choice` values, by their names without `format_`; the labels are in the locale of the
   request, through the text domain of the plugin.
-* `format()` gets the value, the `format_` arguments and the locale, a `Locale` that tells whether
-  WordPress loaded it for the request: where it did not, `wp_date()` and the translations of the
-  plugin give another locale. so the formatter above gives its text by `Result::withValue()`, and
-  a plugin that translates the finished page still translates `5 years`. one that writes the text in
-  the locale in every case, as the built-in ones do, gives it by `Result::withLocalizedValue()`.
-  each formatter is asked for its types and its description once in a request.
+* `format()` gets the value, the `format_` arguments and the locale of the page, a `PageLocale`
+  that tells whether WordPress loaded its locale for the request: where it did not, `wp_date()` and
+  the translations of the plugin give another locale. so the formatter above gives its text by
+  `Result::withValue()`, and a plugin that translates the finished page still translates `5 years`.
+  one that writes the text in the locale in every case, as the built-in ones do, gives it by
+  `Result::withLocalizedValue()`. each formatter is asked for its types and its description once in
+  a request.
 
 ## locales
 
-a value shows in the locale of the page: a source reads in it, `Lookup::locale()`, and a formatter
-formats in it, `Formatting::locale()`. each gets a `Locale`: its code, such as `de_DE`, and
-`isLoadedByWordPress()`, whether WordPress loaded it for the request. the locale of the page is
-found in three layers:
+a value shows in the locale of the page: a source reads in it, `Lookup::pageLocale()`, and a
+formatter formats in it, `Formatting::pageLocale()`. each gets a `PageLocale`: its `locale()`, a
+`Locale`, and `isLoadedByWordPress()`, whether WordPress loaded that locale for the request. the
+locale of the page is found in three layers:
 
 1. the translation plugin of the site, where it is not known to set the locale of WordPress:
    Weglot, the paid plans of GTranslate and WPML.
@@ -652,18 +660,46 @@ found in three layers:
    translation plugin of its own.
 
 the locales of the site are those that its translation plugin gives, or else the locale of the site,
-`en_US` and those of the installed core translations; the filter `zminna_locales` changes the list.
-each is a `SiteLocale`: its code, and `isTranslatedByWordPress()`, whether WordPress translates its
-pages itself or a plugin translates them after WordPress renders them. the tools of an editor list
-the locales and preview a tag in one of them (see [the tools of an
+`en-US` and those of the installed core translations; the filter `zminna_locales` changes the list.
+each is a `SiteLocale`: its `locale()`, and `isTranslatedByWordPress()`, whether WordPress
+translates its pages itself or a plugin translates them after WordPress renders them. the tools of
+an editor list the locales and preview a tag in one of them (see [the tools of an
 editor](#the-tools-of-an-editor)).
 
-a locale code is letters, then parts of letters and digits after `_` or `-`, in any case. `code()`
-of a locale gives it as WordPress and ICU write it, whichever way the locale was named: `de_DE` for
-`de-de` and `zh_Hant_TW` for `zh-hant-tw`. `new Locale()` and `new SiteLocale()` throw an
-`InvalidArgumentException` for a text that is no code. where WordPress names its locale by such a
-text, that is reported once in a request through `wp_trigger_error()`, and the values show as in
-`en_US`.
+each site of a network has a list of its own. WordPress runs the plugins of the site that serves the
+request alone, so after `switch_to_blog()` its translation plugin and its callbacks of the filter
+answer for the other site; `get_current_blog_id()` tells a callback whose list it gets.
+
+a `Locale` holds the parts that a [Unicode locale
+identifier](https://www.unicode.org/reports/tr35/#Unicode_locale_identifier) names: `language()`,
+`script()`, `region()` and `variants()`, then the extensions: `unicodeAttributes()` and
+`unicodeKeywords()`, with `unicodeType()` for the type of one key, such as `gregory` of `ca`;
+`transformLanguage()` and `transformFields()`; `otherExtensions()` and `privateUse()`. two locales
+are equal, `equals()`, where their identifiers are. `withUnicodeKeyword()` gives the locale with the
+type of a key. no registry is asked whether a subtag exists, and no subtag is replaced by another:
+`iw` and `he` are two locales.
+
+the text that names a locale is its identifier in a standard, an `IdentifierStandard`.
+`identifier()` writes it, and `Locale::fromIdentifier()` reads a text by the standard that the text
+follows; each takes `Bcp47` where no standard is named:
+
+| standard | identifier | examples |
+| --- | --- | --- |
+| `Bcp47` | the Unicode BCP 47 locale identifier | `de-DE`, `zh-Hant-TW`, `ar-EG-u-nu-latn` |
+| `Cldr` | the Unicode CLDR locale identifier | `de_DE`, `zh_Hant_TW`, `ar_EG_u_nu_latn` |
+| `WordPress` | the name of a language pack, as `get_locale()` gives it | `de_DE`, `pt_PT_ao90` |
+
+* an identifier is written in one form, whichever way the locale was named: `de-DE` for `de_de` and
+  `zh-Hant-TW` for `zh-hant-tw`. the two Unicode standards read `-` and `_` between the parts alike,
+  letters of either case, and `root` for a locale without a language.
+* the name of WordPress is read as a Unicode locale identifier, with two additions. a variant that
+  WordPress spells in its own way is read as the registered one, so `pt_PT_ao90` and `pt-PT-ao1990`
+  name one locale. a part after the language, the script, the region and the variants that starts
+  no extension stands, with all after it, in the private use, as `de-DE-x-sie` for `de_DE_sie`. the
+  name is written without the extensions, for which it has no place: `de_DE` for `de-DE-u-nu-latn`.
+* `Locale::fromIdentifier()` throws an `InvalidArgumentException` for a text that is no identifier,
+  such as `de DE`. where WordPress gives such a text as its locale, that is reported once in a
+  request through `wp_trigger_error()`, and the values show as in `en-US`.
 
 | plugin | locale of the page | locales of the site | words of a value |
 | --- | --- | --- | --- |
@@ -682,40 +718,52 @@ after its documentation and, for the two that it does not document, `wpml_transl
 order of the table answers. where it gives no locale or no list, the next layer answers; Weglot
 without a list of its destinations gives the locale of the site alone. a site of GTranslate names
 its locales, which WordPress does not translate, but none that the list holds already, such as that
-of an installed core translation. each has the code that its page has in `X-GT-Lang`, such as
-`zh_CN` for `zh-CN`, but `he` for `iw` and `jv` for `jw`, the codes of ISO 639:
+of an installed core translation. each is the locale that its page names in `X-GT-Lang`, such as
+`zh-CN`, but `he` for `iw` and `jv` for `jw`, the codes of ISO 639:
 
 ```php
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 
 add_filter(
     'zminna_locales',
     static fn(array $locales): array => [
         ...$locales,
-        new SiteLocale('de', isTranslatedByWordPress: false),
-        new SiteLocale('uk', isTranslatedByWordPress: false),
+        new SiteLocale(
+            Locale::fromIdentifier('de'),
+            isTranslatedByWordPress: false,
+        ),
+        new SiteLocale(
+            Locale::fromIdentifier('uk'),
+            isTranslatedByWordPress: false,
+        ),
     ],
 );
 ```
 
-whoever sends a request writes its headers, so `X-GT-Lang` gives the locale of a page only where it
-is one of the locales of the site; with another code the values show in the locale of WordPress.
-among the locales of the site the sender of a request chooses, on the free plan of GTranslate as
-well, where no server of GTranslate sends the header.
+anyone who sends a request can write `X-GT-Lang`, so the header counts only where it names a locale
+of the site (on a network, of the site that serves the request); otherwise the values show in the
+locale of WordPress. the header still lets a visitor choose among the locales of the site, on the
+free plan of GTranslate as well, where no server of GTranslate sends it.
 
 a text that a source gives by `Result::withValue()`, such as the title of a post, shows in the
 locale of the page the way the plugin keeps its translations:
 
 * Polylang, Bogo and WPML give each locale a post or a term of its own, and those that translate
   each other are a translation group: the built-in sources read the one of the locale of the page
-  (see [built-in sources](#built-in-sources)). Bogo groups posts alone and translates the names of
-  terms.
+  (see [built-in sources](#built-in-sources)). of several in that locale they read the one that the
+  tag names, or else the first that the plugin gives. Bogo groups posts alone and translates the
+  names of terms.
 * WP Multilang and WPGlobus keep every translation in one text, as in
   `{:en}Blue mug{:}{:de}Blaue Tasse{:}`: the text of the locale of the page is taken out of the
   value of any source, before a formatter gets it. for a missing one it is what the plugin
   shows: the text of the default locale, or nothing where WP Multilang is set so.
 * Weglot, TranslatePress and GTranslate translate the finished page, and with it the words of its
   values.
+
+a page in `de-DE-u-nu-latn` shows the translations to `de-DE`: an extension says how a locale writes
+its numbers and its dates, not which words it has. every other part of a locale counts, so a page in
+`de-AT` shows none of them.
 
 a translation group holds the posts that the plugin puts into it. with Polylang and Bogo an author
 who publishes posts of their own, and may not edit those of others, can still make one of them the
@@ -932,7 +980,7 @@ $findings = zminna()->findTags($content, TextKind::Html, PositionEncoding::Utf16
   value.
 * `suggestions()` gives the values that a source finds for a `Search`, and none for a source that
   does not search (see [sources](#sources)).
-* `locales()` lists the locales of the site, each a `SiteLocale` with its code and whether
+* `locales()` lists the locales of the site, each a `SiteLocale` with its locale and whether
   WordPress translates its pages itself (see [locales](#locales)).
 * `tagText()` gives the text of a tag made of the name of its source and its arguments, and, where
   the caller passes them, of the name of its formatter, the arguments of the formatter by their
@@ -954,16 +1002,20 @@ $findings = zminna()->findTags($content, TextKind::Html, PositionEncoding::Utf16
   text that an editor shows. no source is read to write a tag, so the call works before `init` as
   well, and for a source that is not registered: `tagPreview()` tells whether the tag has a value.
 * `tagPreview()` gives the value of a text that is exactly one self-closing or opening tag as a
-  visitor sees it, or the reason that it has none. the caller passes the locale of the visitor, one
-  of the locales of the site or its code, such as the locale of the post, and the request data that
-  the source needs, scalars under the keys that `sources()` lists; they stand in place of those of
+  visitor sees it, or the reason that it has none. the caller passes the locale of the visitor, such
+  as the locale of the post: one of the locales of the site, as a `SiteLocale`, as its `Locale` or
+  as a text that names it. a text names the locale that it is a Unicode locale identifier of, such
+  as `de-DE` or `de_DE`. where the site has no such locale, the text names the first locale whose
+  name in WordPress it is, as written: `de_DE` names `de-DE-u-nu-latn`, since the name leaves the
+  extensions out. the caller passes as well the request data that the source needs, scalars under
+  the keys that `sources()` lists; they stand in place of those of
   `zminna_request_data`, also under a key that a site derives itself, as from a session. for a
   locale that WordPress translates, the value is read and formatted inside `switch_to_locale()`, and
   for another as on a page in it, without a switch. a plugin that translates the finished page, such
   as Weglot, has no part in a preview, so the words that it would translate show untranslated. the
   preview gives the value as text that is not escaped, whether or not the request keeps its tags. a
-  locale that is none of the locales of the site is reported with the codes of the locales of the
-  site.
+  locale that is none of the locales of the site is reported with the identifiers of the locales of
+  the site.
 * `findTags()` gives a `Finding` for each self-closing, opening and closing tag, and for each text
   that starts as a tag and is none, in the order of the text. no source is read to find them. a
   finding holds:
@@ -1065,9 +1117,10 @@ is `true` or `false`, the latter when it is left out. `data` is any value of JSO
 without `textKind` takes `html`, and `textKinds` is an object of text kinds by JSONPath, as a
 [`RouteTexts`](#texts-of-the-rest-api) takes them, which may be left out. the values of
 `requestData` are strings, since a query string carries text without its type, while `tagPreview()`
-of PHP takes numbers and booleans as well, and `locale` is the code of a locale. a finding holds its
-tag as an object of the parts that `tagText()` takes and its `text`, and a locale is an object of
-its `code` and `isTranslatedByWordPress`.
+of PHP takes numbers and booleans as well, and `locale` is any of the identifiers that
+`GET /locales` gives for a locale of the site. a finding holds its tag as an object of the parts
+that `tagText()` takes and its `text`, and a locale is an object of `isTranslatedByWordPress` and
+its `identifiers`, each under the name of its standard: `bcp47`, `cldr` and `wordpress`.
 
 ```http
 POST /wp-json/zminna/v1/replacements HTTP/1.1
@@ -1103,11 +1156,11 @@ add_role(
   or `unsupported_query`, whose `detail` is the message that the service reports, and whose `source`
   names the query parameter, such as `operationInput[arguments][id]`, or the member of the body that
   caused it: with 400 for a `GET` route and 422 for a `POST` route. an input outside the schema of
-  its route, such as a `count` of 101 or a `locale` that is no locale code, is refused before the
-  service reads it, with the same statuses and a code and a message of the library of the routes,
-  such as `pattern_mismatch`; a body that is no JSON or no such document gets 400. a call before the
-  end of `init` that the service would report is refused with 500, as a fault of the code that
-  served the request.
+  its route, such as a `count` of 101 or a `parameter` that is no name of an argument, is refused
+  before the service reads it, with the same statuses and a code and a message of the library of the
+  routes, such as `pattern_mismatch`; a body that is no JSON or no such document gets 400. a call
+  before the end of `init` that the service would report is refused with 500, as a fault of the code
+  that served the request.
 * `/replacements` and `/placeholder-replacements` refuse the whole request for a wrong use of the
   text kinds, also where they give a string both the kind HTML and the kind plain text, which the
   methods of the service report through `_doing_it_wrong()` while they replace the rest. a client of
@@ -1128,7 +1181,7 @@ add_role(
 | --- | --- | --- |
 | `zminna_register` | action | `Registry $registry` |
 | `zminna_formatters` | filter | `list<Formatter> $formatters` |
-| `zminna_value_text` | filter | `$valueText, $value, $source, $argumentSet, $locale` |
+| `zminna_value_text` | filter | `$valueText, $value, $source, $argumentSet, $pageLocale` |
 | `zminna_request_data` | filter | `array<string, scalar> $requestData`, the query by default |
 | `zminna_tag_unresolved` | action | `string $tagText`, `Reason $reason` |
 | `zminna_values_changed` | action | `string $source`, `?list<ArgumentSet> $argumentSets` |
@@ -1160,8 +1213,8 @@ not hold is left out and reported as well.
   or unrelated types. each entry is a `Formatter` under a name of its own.
 * `zminna_value_text`: changes the text of a value after its formatter, before it is escaped. it
   gets the text, the value that the source gave, as text or typed, the name of the source, the
-  `ArgumentSet` of the tag and the `Locale`, and returns a string in UTF-8, an empty one to show the
-  fallback. a text that was localized counts as localized after it, and any other as one that a
+  `ArgumentSet` of the tag and the `PageLocale`, and returns a string in UTF-8, an empty one to show
+  the fallback. a text that was localized counts as localized after it, and any other as one that a
   plugin may translate (see [locales](#locales)).
 * `zminna_tag_unresolved`: fires for each tag without a value where a text would show one, once for
   the same tag in a text or in data, for a site that logs them. a listener may show a text that
@@ -1241,10 +1294,11 @@ not hold is left out and reported as well.
 
 * `zminna_page_locale`: the locale of the page, once at each read of tags for the current request,
   after the translation plugin and WordPress (see [locales](#locales)). a site with an unsupported
-  translation plugin returns the locale of the page: a `Locale`, a `SiteLocale` or a code, such as
-  `de_DE`. whether WordPress loaded that locale for the request is read from WordPress.
-* `zminna_locales`: the locales of the site, once in a request after `init`. a site adds, removes or
-  marks locales, each a `SiteLocale` of a code of its own.
+  translation plugin returns the locale of the page: a `Locale`, a `SiteLocale` or an identifier of
+  a locale, such as `de_DE` or `de-DE`. whether WordPress loaded that locale for the request is read
+  from WordPress.
+* `zminna_locales`: the locales of the current site, once in a request for each site of a network,
+  after `init`. a site adds, removes or marks locales, each a `SiteLocale` of a locale of its own.
 * `zminna_keeps_tags`: whether a text keeps its tags as written, applied for each text. by default a
   text keeps them where a request for the admin shows it and holds the values elsewhere, as in a
   log, and a text that becomes a part of another one shows what that one shows. a request for the

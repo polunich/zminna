@@ -6,7 +6,9 @@ namespace Polunich\Zminna\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Polunich\Zminna\Locale\Domain\IdentifierStandard;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Replacement\Domain\DisplayFilter;
 use Polunich\Zminna\Replacement\Domain\Finding\Finding;
@@ -54,18 +56,37 @@ use Polunich\Zminna\Zminna;
 final class PublicApiTest extends TestCase
 {
     /**
-     * the public methods, with the names of their parameters
+     * the methods that the public API promises, by class,
+     * each with the names of its parameters
      */
     private const API = [
+        IdentifierStandard::class => [],
         Locale::class => [
-            '__construct' => ['code', 'isLoadedByWordPress'],
-            'code' => [],
+            'equals' => ['other'],
+            'fromIdentifier' => ['identifier', 'standard'],
+            'identifier' => ['standard'],
+            'language' => [],
+            'otherExtensions' => [],
+            'privateUse' => [],
+            'region' => [],
+            'script' => [],
+            'transformFields' => [],
+            'transformLanguage' => [],
+            'unicodeAttributes' => [],
+            'unicodeKeywords' => [],
+            'unicodeType' => ['key'],
+            'variants' => [],
+            'withUnicodeKeyword' => ['key', 'type'],
+        ],
+        PageLocale::class => [
+            '__construct' => ['locale', 'isLoadedByWordPress'],
             'isLoadedByWordPress' => [],
+            'locale' => [],
         ],
         SiteLocale::class => [
-            '__construct' => ['code', 'isTranslatedByWordPress'],
-            'code' => [],
+            '__construct' => ['locale', 'isTranslatedByWordPress'],
             'isTranslatedByWordPress' => [],
+            'locale' => [],
         ],
         DisplayFilter::class => [
             '__construct' => ['hookName', 'priority', 'textKind'],
@@ -160,10 +181,10 @@ final class PublicApiTest extends TestCase
             'text' => [],
         ],
         Formatting::class => [
-            '__construct' => ['value', 'arguments', 'locale'],
+            '__construct' => ['value', 'arguments', 'pageLocale'],
             'argument' => ['name'],
             'arguments' => [],
-            'locale' => [],
+            'pageLocale' => [],
             'value' => [],
         ],
         Money::class => [
@@ -179,14 +200,14 @@ final class PublicApiTest extends TestCase
             'toArray' => [],
         ],
         Context::class => [
-            '__construct' => ['locale', 'requestData'],
-            'locale' => [],
+            '__construct' => ['pageLocale', 'requestData'],
+            'pageLocale' => [],
             'requestData' => [],
         ],
         Lookup::class => [
             '__construct' => ['argumentSets', 'context'],
             'argumentSets' => [],
-            'locale' => [],
+            'pageLocale' => [],
             'requestData' => [],
         ],
         Reason::class => [],
@@ -233,6 +254,11 @@ final class PublicApiTest extends TestCase
      * the value of each case of the enumerations of the public API
      */
     private const ENUMERATIONS = [
+        IdentifierStandard::class => [
+            'Bcp47' => 'bcp47',
+            'Cldr' => 'cldr',
+            'WordPress' => 'wordpress',
+        ],
         FindingKind::class => [
             'SelfClosingTag' => 'self_closing_tag',
             'OpeningTag' => 'opening_tag',

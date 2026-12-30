@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Source\Application\Editor;
 
 use Polunich\Zminna\Locale\Application\CoreLocale;
 use Polunich\Zminna\Locale\Application\SiteLocales;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Shared\Application\Lifecycle;
 use Polunich\Zminna\Source\Application\InputCheck;
@@ -57,14 +57,14 @@ final readonly class PreviewTag
      * for another locale it reads without a switch, as a page in it is read,
      * and its values are formatted from the data of the locale
      *
-     * @param SiteLocale|string $locale a locale of the site or its code;
-     *        of a locale its code counts
+     * @param SiteLocale|Locale|string $locale a locale of the site,
+     *        named as `SiteLocales::find()` takes it
      * @param array<mixed> $requestData the request data of the visitor
      *        under their keys
      */
     public function __invoke(
         string $text,
-        SiteLocale|string $locale,
+        SiteLocale|Locale|string $locale,
         array $requestData,
         Notification $notification,
     ): ?Result {
@@ -82,16 +82,15 @@ final readonly class PreviewTag
             return null;
         }
 
-        $codeText = $locale instanceof SiteLocale ? $locale->code() : $locale;
-        $code = Code::tryFrom($codeText);
-        $siteLocale = $code === null ? null : $this->siteLocales->find($code);
+        $siteLocale = $this->siteLocales->find($locale);
 
-        if ($code === null || $siteLocale === null) {
+        if ($siteLocale === null) {
             $notification->add(
                 WrongUse::UnknownLocale,
-                $codeText,
+                self::givenText($locale),
                 implode(', ', array_map(
-                    static fn(SiteLocale $locale): string => $locale->code(),
+                    static fn(SiteLocale $siteLocale): string
+                        => $siteLocale->locale()->identifier(),
                     $this->siteLocales->all(),
                 )),
             );
@@ -99,12 +98,13 @@ final readonly class PreviewTag
             return null;
         }
 
+        $visitorLocale = $siteLocale->locale();
         $hasSwitched = $siteLocale->isTranslatedByWordPress()
-            && $this->coreLocale->switchTo($code);
+            && $this->coreLocale->switchTo($visitorLocale);
 
         try {
             $context = new Context(
-                $code->localeGiven($this->coreLocale->current()),
+                $this->coreLocale->current()->withLocale($visitorLocale),
                 $visitorData,
             );
 
@@ -114,6 +114,21 @@ final readonly class PreviewTag
                 $this->coreLocale->restore();
             }
         }
+    }
+
+    /**
+     * the text that a report shows for a locale as it was given:
+     * the text itself, or the identifier of the locale
+     */
+    private static function givenText(SiteLocale|Locale|string $locale): string
+    {
+        if (is_string($locale)) {
+            return $locale;
+        }
+
+        return $locale instanceof SiteLocale
+            ? $locale->locale()->identifier()
+            : $locale->identifier();
     }
 
     /**

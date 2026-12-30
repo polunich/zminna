@@ -157,7 +157,7 @@ services:
     - Polunich\Zminna\Tools\Requirements\Stubs
     # the files that may name intl, which a build of PHP may leave out:
     # `IcuLocales` looks whether it is loaded and whether ICU holds a locale,
-    # and the other two are called only for a locale that ICU holds
+    # and the others are called only for a locale that ICU holds
     -
         class: Polunich\Zminna\Tools\Requirements\ExtensionCheck
         arguments:
@@ -165,6 +165,7 @@ services:
                 intl:
                     - %currentWorkingDirectory%/source/Source/Infrastructure/Formatting/IcuDates.php
                     - %currentWorkingDirectory%/source/Source/Infrastructure/Formatting/IcuLocales.php
+                    - %currentWorkingDirectory%/source/Source/Infrastructure/Formatting/IcuNumberingSystems.php
                     - %currentWorkingDirectory%/source/Source/Infrastructure/Formatting/IcuNumbers.php
     zminnaInstalledPackages:
         class: Polunich\Zminna\Tools\Requirements\InstalledPackages

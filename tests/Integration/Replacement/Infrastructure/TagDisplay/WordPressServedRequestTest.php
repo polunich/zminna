@@ -21,6 +21,7 @@ use Polunich\Zminna\Replacement\Infrastructure\WordPressWordTrimming;
 use Polunich\Zminna\Replacement\Infrastructure\WordPressWrongUseReports;
 use Polunich\Zminna\Replacement\Presentation\Hook\DisplayFilterCallbacks;
 use Polunich\Zminna\Replacement\Presentation\Hook\WordTrimmingCallbacks;
+use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
 use Polunich\Zminna\Source\Application\Registry\Registry;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 use Polunich\Zminna\Tests\Integration\Source\Application\InMemorySource;
@@ -74,6 +75,7 @@ final class WordPressServedRequestTest extends WordPressTestCase
         $servedRequest = new WordPressServedRequest(
             new EditRequests($currentUser),
             $currentUser,
+            new WordPressSites(),
             fn(): bool => $this->servesRestRequest,
         );
         $hooks = new WordPressHooks();

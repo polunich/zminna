@@ -10,6 +10,7 @@ use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Source\Application\Describable;
@@ -948,17 +949,17 @@ final class ObjectSourceTest extends WordPressTestCase
         $id = self::createObject($type, $field, 'the original');
         $germanId = self::createObject($type, $field, $value);
         $source = self::source($type, new ObjectTranslationPluginSpy(
-            [['en_US' => $id, 'de_DE' => $germanId]],
+            [[$id => 'en-US', $germanId => 'de-DE']],
             $type,
         ));
-        $results = static fn(string $locale): array => $source->results(
-            self::lookupIn($locale, self::field($id, $field)),
+        $results = static fn(string $identifier): array => $source->results(
+            self::lookupIn($identifier, self::field($id, $field)),
         );
 
-        self::assertEquals([Result::withValue($value)], $results('de_DE'));
+        self::assertEquals([Result::withValue($value)], $results('de-DE'));
         self::assertEquals(
             [Result::withValue('the original')],
-            $results('en_US'),
+            $results('en-US'),
         );
         self::assertEquals(
             [Result::withValue('the original')],
@@ -996,9 +997,9 @@ final class ObjectSourceTest extends WordPressTestCase
         add_post_meta($id, 'zminna_size', 'large');
         add_post_meta($germanId, 'zminna_size', 'gross');
         $source = self::source(ObjectType::Post, new ObjectTranslationPluginSpy(
-            [['en_US' => $id, 'de_DE' => $germanId]],
+            [[$id => 'en-US', $germanId => 'de-DE']],
         ));
-        $lookup = self::lookupIn('de_DE', self::meta($id, 'zminna_size'));
+        $lookup = self::lookupIn('de-DE', self::meta($id, 'zminna_size'));
         self::assertEquals(
             [Result::withValue('gross')],
             $source->results($lookup),
@@ -1018,13 +1019,13 @@ final class ObjectSourceTest extends WordPressTestCase
         $id = self::createObject(ObjectType::Post, 'post_excerpt', 'a mug');
         $germanId = self::createObject(ObjectType::Post, 'post_excerpt', '');
         $source = self::source(ObjectType::Post, new ObjectTranslationPluginSpy(
-            [['en_US' => $id, 'de_DE' => $germanId]],
+            [[$id => 'en-US', $germanId => 'de-DE']],
         ));
 
         self::assertEquals(
             [Result::withValue('')],
             $source->results(
-                self::lookupIn('de_DE', self::field($id, 'post_excerpt')),
+                self::lookupIn('de-DE', self::field($id, 'post_excerpt')),
             ),
         );
     }
@@ -1036,13 +1037,13 @@ final class ObjectSourceTest extends WordPressTestCase
         $germanId = self::createObject(ObjectType::Post);
         wp_delete_post($germanId, true);
         $source = self::source(ObjectType::Post, new ObjectTranslationPluginSpy(
-            [['en_US' => $id, 'de_DE' => $germanId]],
+            [[$id => 'en-US', $germanId => 'de-DE']],
         ));
 
         self::assertEquals(
             [Result::withoutValue(Reason::ValueRefused)],
             $source->results(
-                self::lookupIn('de_DE', self::meta($id, 'zminna_phone')),
+                self::lookupIn('de-DE', self::meta($id, 'zminna_phone')),
             ),
         );
     }
@@ -1059,7 +1060,7 @@ final class ObjectSourceTest extends WordPressTestCase
         $plugin->failure = new ObjectReadException('the table is gone.');
         $source = self::source(ObjectType::Post, $plugin);
         $reports = self::reportsOf('wp_trigger_error_run');
-        $lookup = self::lookupIn('de_DE', self::field($id, 'post_title'));
+        $lookup = self::lookupIn('de-DE', self::field($id, 'post_title'));
         $results = [];
 
         $errors = self::triggeredErrors(
@@ -1090,7 +1091,7 @@ final class ObjectSourceTest extends WordPressTestCase
     {
         self::readEverything();
         $id = self::createObject(ObjectType::Term, 'name', 'mug');
-        $plugin = new ObjectReadTranslationPluginFake('en_US');
+        $plugin = new ObjectReadTranslationPluginFake('en-US');
         add_filter('get_term', static function (\WP_Term $term) use ($plugin) {
             $term->name = "mug in {$plugin->locale}";
 
@@ -1103,11 +1104,11 @@ final class ObjectSourceTest extends WordPressTestCase
 
         self::assertEquals(
             [
-                Result::withValue('mug in de_DE'),
-                Result::withValue('size in de_DE'),
+                Result::withValue('mug in de-DE'),
+                Result::withValue('size in de-DE'),
             ],
             self::source(ObjectType::Term, $plugin)->results(self::lookupIn(
-                'de_DE',
+                'de-DE',
                 self::field($id, 'name'),
                 self::meta($id, 'zminna_size'),
             )),
@@ -1321,12 +1322,15 @@ final class ObjectSourceTest extends WordPressTestCase
      * @param array<string, string> ...$argumentSets
      */
     private static function lookupIn(
-        string $locale,
+        string $identifier,
         array ...$argumentSets,
     ): Lookup {
         return new Lookup(
             self::lookup(...$argumentSets)->argumentSets(),
-            new Context(new Locale($locale, isLoadedByWordPress: false)),
+            new Context(new PageLocale(
+                Locale::fromIdentifier($identifier),
+                isLoadedByWordPress: false,
+            )),
         );
     }
 

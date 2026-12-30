@@ -134,7 +134,8 @@ jobs:
   integration:
     name: >-
       integration tests, WordPress ${{ matrix.wordpress }}, PHP ${{ matrix.php }},
-      ${{ matrix.database }}, multisite ${{ matrix.multisite }}
+      ${{ matrix.database }}, multisite ${{ matrix.multisite }},
+      intl ${{ matrix.intl }}
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     strategy:
@@ -142,18 +143,28 @@ jobs:
       matrix:
         # the WordPress of composer.lock,
         # and the lowest that the plugin requires;
-        # the lowest version of PHP runs against both
+        # the lowest version of PHP runs against both.
+        # one run checks a host without intl, since what it shows
+        # depends on no version, no database and no network
         wordpress: [locked, lowest]
         php: ["8.3", "8.6"]
         database: [mysql, mariadb]
         multisite: ["0", "1"]
+        intl: ["1"]
         exclude:
           - wordpress: lowest
             php: "8.6"
+        include:
+          - wordpress: locked
+            php: "8.3"
+            database: mysql
+            multisite: "0"
+            intl: "0"
     env:
       PHP_VERSION: ${{ matrix.php }}
       ZMINNA_TESTS_DB_HOST: ${{ matrix.database }}
       WP_MULTISITE: ${{ matrix.multisite }}
+      ZMINNA_TESTS_INTL: ${{ matrix.intl }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

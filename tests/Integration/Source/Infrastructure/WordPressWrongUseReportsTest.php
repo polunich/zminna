@@ -273,10 +273,10 @@ final class WordPressWrongUseReportsTest extends WordPressTestCase
         ];
         yield 'locale outside the site' => [
             WrongUse::UnknownLocale,
-            ['<b>de_DE</b>', '<b>en_US</b>'],
+            ['<b>de_DE</b>', '<b>en-US</b>'],
             'the locale "&lt;b&gt;de_DE&lt;/b&gt;" is none of the locales of'
                 . ' the site, so the tag has no preview; the locales of the'
-                . ' site are &lt;b&gt;en_US&lt;/b&gt;. add the locales of an'
+                . ' site are &lt;b&gt;en-US&lt;/b&gt;. add the locales of an'
                 . ' unsupported translation plugin'
                 . ' through the <code>zminna_locales</code> filter.',
         ];

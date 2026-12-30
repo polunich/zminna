@@ -8,11 +8,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Application\PageLocale;
+use Polunich\Zminna\Locale\Application\DeterminePageLocale;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
-use Polunich\Zminna\Locale\Domain\Code;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Source\Application\Editor\PreviewTag;
 use Polunich\Zminna\Source\Application\Reading\FormatResult;
@@ -61,7 +61,7 @@ final class PreviewTagTest extends TestCase
     /**
      * the locale and the request data of each lookup of the source
      *
-     * @var list<array{Locale, array<string, scalar>}>
+     * @var list<array{PageLocale, array<string, scalar>}>
      */
     private array $contexts = [];
 
@@ -79,20 +79,23 @@ final class PreviewTagTest extends TestCase
         $this->coreTranslations = new CoreTranslationsSpy();
         $this->localeHooks = new LocaleHooksSpy();
         $this->localeWrongUseReports = new LocaleWrongUseReportsSpy();
-        $this->coreTranslations->determinedLocaleCode = 'en_US';
-        $this->coreTranslations->configuredLocaleCode = 'en_US';
+        $this->coreTranslations->determinedLocale = 'en-US';
+        $this->coreTranslations->configuredLocale = 'en-US';
         $coreTranslations = $this->coreTranslations;
         $source = new SourceSpy(
             'acme/pets',
             static fn(): array => ['status'],
             function (Lookup $lookup) use ($coreTranslations): array {
-                $this->contexts[] = [$lookup->locale(), $lookup->requestData()];
+                $this->contexts[] = [
+                    $lookup->pageLocale(),
+                    $lookup->requestData(),
+                ];
 
-                $code = $coreTranslations->determinedLocaleCode;
+                $identifier = $coreTranslations->determinedLocale;
 
                 return array_map(
                     static fn(): Result
-                        => Result::withValue("<b>pet</b> in {$code}"),
+                        => Result::withValue("<b>pet</b> in {$identifier}"),
                     $lookup->argumentSets(),
                 );
             },
@@ -116,6 +119,7 @@ final class PreviewTagTest extends TestCase
             $this->coreTranslations,
             $this->localeHooks,
             $this->localeWrongUseReports,
+            new SitesStub(),
         );
         $coreLocale = new CoreLocale(
             $this->coreTranslations,
@@ -136,12 +140,13 @@ final class PreviewTagTest extends TestCase
                     $this->failureReports,
                     new PlaceholderReplacerFake(),
                 ),
-                new PageLocale(
+                new DeterminePageLocale(
                     $plugins,
                     $siteLocales,
                     $coreLocale,
                     $this->localeHooks,
                     $this->localeWrongUseReports,
+                    new SitesStub(),
                 ),
                 $plugins,
                 new SitesStub(),
@@ -157,14 +162,18 @@ final class PreviewTagTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{SiteLocale|string}>
+     * @return iterable<string, array{SiteLocale|Locale|string}>
      */
     public static function waysToNameALocale(): iterable
     {
-        yield 'its code' => ['uk'];
-        yield 'its code in capitals' => ['UK'];
-        yield 'a locale of that code' => [
-            new SiteLocale('uk', isTranslatedByWordPress: false),
+        yield 'its identifier' => ['uk'];
+        yield 'its identifier in capitals' => ['UK'];
+        yield 'the locale' => [Locale::fromIdentifier('uk')];
+        yield 'a site locale that holds the locale' => [
+            new SiteLocale(
+                Locale::fromIdentifier('uk'),
+                isTranslatedByWordPress: false,
+            ),
         ];
     }
 
@@ -175,7 +184,7 @@ final class PreviewTagTest extends TestCase
     #[Test]
     #[DataProvider('waysToNameALocale')]
     public function readsTheValueInTheLocaleWithTheRequestData(
-        SiteLocale|string $locale,
+        SiteLocale|Locale|string $locale,
     ): void {
         $result = $this->check(
             '((zminna source=acme/pets id=10 /))',
@@ -186,20 +195,54 @@ final class PreviewTagTest extends TestCase
         self::assertEquals(Result::withValue('<b>pet</b> in uk'), $result);
         self::assertEquals(
             [[
-                new Locale('uk', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: true,
+                ),
                 ['status' => 'sold'],
             ]],
             $this->contexts,
         );
-        self::assertSame('en_US', $this->coreTranslations->determinedLocaleCode);
+        self::assertSame('en-US', $this->coreTranslations->determinedLocale);
         self::assertSame([], $this->coreTranslations->switchedFrom);
         self::assertSame([], $this->notification->wrongUses());
+    }
+
+    /**
+     * WordPress is switched to the language pack `uk`,
+     * which knows no extension,
+     * so the locale of the read is not one that WordPress loaded
+     */
+    #[Test]
+    public function readsInALocaleWithAnExtensionInsideASwitchToItsWords(): void
+    {
+        $locale = Locale::fromIdentifier('uk-u-nu-latn');
+        $this->localeHooks->locales = static fn(array $locales): array => [
+            ...$locales,
+            new SiteLocale($locale, isTranslatedByWordPress: true),
+        ];
+
+        $result = $this->check(
+            '((zminna source=acme/pets id=10 /))',
+            $locale,
+            ['status' => 'sold'],
+        );
+
+        self::assertEquals(Result::withValue('<b>pet</b> in uk'), $result);
+        self::assertEquals(
+            [[
+                new PageLocale($locale, isLoadedByWordPress: false),
+                ['status' => 'sold'],
+            ]],
+            $this->contexts,
+        );
+        self::assertSame('en-US', $this->coreTranslations->determinedLocale);
     }
 
     #[Test]
     public function readsInTheCurrentLocaleWithoutASwitch(): void
     {
-        $this->coreTranslations->switchLocale(Code::from('uk'));
+        $this->coreTranslations->switchLocale(Locale::fromIdentifier('uk'));
 
         $result = $this->check(
             '((zminna source=acme/pets id=10))',
@@ -208,14 +251,14 @@ final class PreviewTagTest extends TestCase
         );
 
         self::assertEquals(Result::withValue('<b>pet</b> in uk'), $result);
-        self::assertSame('uk', $this->coreTranslations->determinedLocaleCode);
-        self::assertSame(['en_US'], $this->coreTranslations->switchedFrom);
+        self::assertSame('uk', $this->coreTranslations->determinedLocale);
+        self::assertSame(['en-US'], $this->coreTranslations->switchedFrom);
     }
 
     #[Test]
     public function givesTheReasonOfATagWithoutAValue(): void
     {
-        $result = $this->check('((zminna source=acme/pets id=10 /))', 'en_US');
+        $result = $this->check('((zminna source=acme/pets id=10 /))', 'en-US');
 
         self::assertEquals(
             Result::withoutValue(Reason::RequestDataMissing),
@@ -251,7 +294,7 @@ final class PreviewTagTest extends TestCase
         string $text,
         array $defect,
     ): void {
-        self::assertNull($this->check($text, 'en_US'));
+        self::assertNull($this->check($text, 'en-US'));
         self::assertSame(
             [[
                 $defect === [] ? WrongUse::NoTag : WrongUse::DefectiveTag,
@@ -328,7 +371,7 @@ final class PreviewTagTest extends TestCase
         $this->lifecycle->hasCompletedInit = false;
 
         self::assertNull(
-            $this->check('((zminna source=acme/pets /))', 'en_US'),
+            $this->check('((zminna source=acme/pets /))', 'ja'),
         );
         self::assertSame(
             [[WrongUse::EarlyRead, []]],
@@ -337,16 +380,24 @@ final class PreviewTagTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{SiteLocale|string, string}>
+     * @return iterable<string, array{SiteLocale|Locale|string, string}>
      */
     public static function localesOutsideTheSite(): iterable
     {
-        yield 'the code of another locale' => ['de_DE', 'de_DE'];
-        yield 'another locale' => [
-            new SiteLocale('de_DE', isTranslatedByWordPress: true),
+        yield 'the identifier of another locale' => ['de-DE', 'de-DE'];
+        yield 'the name that WordPress has for another locale' => [
+            'de_DE',
             'de_DE',
         ];
-        yield 'a text that is no locale code' => ['en US', 'en US'];
+        yield 'another locale' => [Locale::fromIdentifier('de-DE'), 'de-DE'];
+        yield 'a site locale that holds another locale' => [
+            new SiteLocale(
+                Locale::fromIdentifier('de-DE'),
+                isTranslatedByWordPress: true,
+            ),
+            'de-DE',
+        ];
+        yield 'a text that names no locale' => ['en US', 'en US'];
         yield 'an empty text' => ['', ''];
     }
 
@@ -356,7 +407,7 @@ final class PreviewTagTest extends TestCase
     #[Test]
     #[DataProvider('localesOutsideTheSite')]
     public function refusesALocaleOutsideTheSite(
-        SiteLocale|string $locale,
+        SiteLocale|Locale|string $locale,
         string $reported,
     ): void {
         $result = $this->check(
@@ -367,11 +418,11 @@ final class PreviewTagTest extends TestCase
 
         self::assertNull($result);
         self::assertSame(
-            [[WrongUse::UnknownLocale, [$reported, 'en_US, uk']]],
+            [[WrongUse::UnknownLocale, [$reported, 'en-US, uk']]],
             $this->notification->wrongUses(),
         );
         self::assertSame([], $this->contexts);
-        self::assertSame('en_US', $this->coreTranslations->determinedLocaleCode);
+        self::assertSame('en-US', $this->coreTranslations->determinedLocale);
     }
 
     /**
@@ -381,20 +432,26 @@ final class PreviewTagTest extends TestCase
     #[Test]
     public function readsALocaleThatWordPressDoesNotTranslateWithoutASwitch(
     ): void {
-        $this->coreTranslations->installedLocaleCodes = ['en_US', 'de_DE'];
+        $this->coreTranslations->installedLocales = ['en-US', 'de-DE'];
         $this->localeHooks->locales = static fn(array $locales)
-            => [new SiteLocale('en_US', true), new SiteLocale('de_DE', false)];
+            => [
+                new SiteLocale(Locale::fromIdentifier('en-US'), true),
+                new SiteLocale(Locale::fromIdentifier('de-DE'), false),
+            ];
 
         $result = $this->check(
             '((zminna source=acme/pets /))',
-            'de_DE',
+            'de-DE',
             ['status' => 'sold'],
         );
 
-        self::assertEquals(Result::withValue('<b>pet</b> in en_US'), $result);
+        self::assertEquals(Result::withValue('<b>pet</b> in en-US'), $result);
         self::assertEquals(
             [[
-                new Locale('de_DE', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isLoadedByWordPress: false,
+                ),
                 ['status' => 'sold'],
             ]],
             $this->contexts,
@@ -410,18 +467,24 @@ final class PreviewTagTest extends TestCase
     public function readsALocaleWhoseTranslationWordPressLacksAsNotLoaded(
     ): void {
         $this->localeHooks->locales = static fn(array $locales)
-            => [...$locales, new SiteLocale('fr_FR', true)];
+            => [
+                ...$locales,
+                new SiteLocale(Locale::fromIdentifier('fr-FR'), true),
+            ];
 
         $result = $this->check(
             '((zminna source=acme/pets /))',
-            'fr_FR',
+            'fr-FR',
             ['status' => 'sold'],
         );
 
-        self::assertEquals(Result::withValue('<b>pet</b> in en_US'), $result);
+        self::assertEquals(Result::withValue('<b>pet</b> in en-US'), $result);
         self::assertEquals(
             [[
-                new Locale('fr_FR', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('fr-FR'),
+                    isLoadedByWordPress: false,
+                ),
                 ['status' => 'sold'],
             ]],
             $this->contexts,
@@ -429,11 +492,58 @@ final class PreviewTagTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function textsOfALocaleThatWordPressNamesOtherwise(): iterable
+    {
+        yield 'the name that WordPress has for it' => [
+            'pt_PT_ao90',
+            'pt-PT-ao1990',
+        ];
+        yield 'its identifier' => ['pt-PT-ao1990', 'pt-PT-ao1990'];
+        yield 'the name that WordPress has for a locale with an extension' => [
+            'de_DE',
+            'de-DE-u-nu-latn',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('textsOfALocaleThatWordPressNamesOtherwise')]
+    public function readsATextAsTheNameOfWordPressOrAsAnIdentifier(
+        string $text,
+        string $identifier,
+    ): void {
+        $this->localeHooks->locales = static fn(array $locales)
+            => [
+                ...$locales,
+                new SiteLocale(Locale::fromIdentifier($identifier), false),
+            ];
+
+        $this->check(
+            '((zminna source=acme/pets /))',
+            $text,
+            ['status' => 'sold'],
+        );
+
+        self::assertEquals(
+            [[
+                new PageLocale(
+                    Locale::fromIdentifier($identifier),
+                    isLoadedByWordPress: false,
+                ),
+                ['status' => 'sold'],
+            ]],
+            $this->contexts,
+        );
+        self::assertSame([], $this->notification->wrongUses());
+    }
+
+    /**
      * @param array<mixed> $requestData
      */
     private function check(
         string $text,
-        SiteLocale|string $locale,
+        SiteLocale|Locale|string $locale,
         array $requestData = [],
     ): ?Result {
         return ($this->previewTag)(

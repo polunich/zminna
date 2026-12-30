@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Integration\Replacement\Presentation\Hook;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\CompositionRoot;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Placeholder\Domain\Meaning;
 use Polunich\Zminna\Placeholder\Domain\SiteTag;
@@ -819,7 +821,10 @@ final class DisplayFilterCallbacksTest extends WordPressTestCase
         apply_filters('the_content', 'c');
 
         self::assertEquals(
-            [new SiteLocale('da_DK', isTranslatedByWordPress: true)],
+            [new SiteLocale(
+                Locale::fromIdentifier('da-DK'),
+                isTranslatedByWordPress: true,
+            )],
             $locales,
         );
         self::assertSame(['t 12'], array_values(array_unique($titles)));
@@ -1415,6 +1420,7 @@ final class DisplayFilterCallbacksTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     public function formatsATypedValueThroughTheFormatterOfItsType(): void
     {
         $post = self::publish([
@@ -3302,7 +3308,7 @@ final class DisplayFilterCallbacksTest extends WordPressTestCase
             $_GET = $query;
         }
 
-        self::assertSame('t sold de_DE', self::at($data, 'title', 'rendered'));
+        self::assertSame('t sold de-DE', self::at($data, 'title', 'rendered'));
     }
 
     /**

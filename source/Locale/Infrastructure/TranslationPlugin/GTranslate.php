@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Locale\Infrastructure\TranslationPlugin;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\HeaderTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 
 /**
@@ -45,24 +45,28 @@ final readonly class GTranslate implements HeaderTranslationPlugin
     }
 
     /**
-     * the locale code that the header holds, or null without one.
+     * the locale that the header names, or null without one.
      * a visitor may send the header too,
-     * so a text that is no locale code gives none
+     * so it is read as a Unicode locale identifier alone,
+     * and a text that is none gives no locale
      */
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
-        // the grammar of a locale code refuses any other text,
-        // where a function that sanitizes would make a code of it
+        // the grammar of a locale identifier refuses any other text,
+        // the slashes that WordPress adds included,
+        // where a function that sanitizes would make an identifier of it
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        $header = wp_unslash($_SERVER['HTTP_X_GT_LANG'] ?? null);
+        $header = $_SERVER['HTTP_X_GT_LANG'] ?? null;
 
         if (!is_string($header)) {
             return null;
         }
 
-        $code = strtolower($header);
+        $language = strtolower($header);
 
-        return Code::tryFrom(self::LANGUAGE_CODES[$code] ?? $code);
+        return Locale::tryFromIdentifier(
+            self::LANGUAGE_CODES[$language] ?? $language,
+        );
     }
 
     public function localeHeader(): string

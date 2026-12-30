@@ -21,8 +21,9 @@ enum WrongUse: string implements SharedWrongUse
     case EarlyRead = 'early_read';
 
     /**
-     * the filter `zminna_page_locale` returned neither a locale
-     * nor a locale code; its type, or the text as JSON writes it
+     * the filter `zminna_page_locale` returned what names no locale:
+     * no `Locale`, no `SiteLocale` and no identifier of a locale;
+     * its type, or the text as JSON writes it
      */
     case InvalidPageLocale = 'invalid_page_locale';
 
@@ -37,7 +38,7 @@ enum WrongUse: string implements SharedWrongUse
 
     /**
      * the filter `zminna_locales` returned a locale
-     * with the code of one before it; the code
+     * that an entry before it holds; the identifier of the locale
      */
     case RepeatedLocalesEntry = 'repeated_locales_entry';
 

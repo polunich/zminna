@@ -7,6 +7,7 @@ namespace Polunich\Zminna\Replacement\Infrastructure\TagDisplay;
 use Polunich\Zminna\Replacement\Application\TagDisplay\CurrentUser;
 use Polunich\Zminna\Replacement\Application\TagDisplay\ServedRequest;
 use Polunich\Zminna\Replacement\Infrastructure\HookCall\EditRequests;
+use Polunich\Zminna\Shared\Application\Sites;
 
 /**
  * reads the request from the globals and the functions of WordPress,
@@ -27,6 +28,7 @@ final readonly class WordPressServedRequest implements ServedRequest
     public function __construct(
         private EditRequests $editRequests,
         private CurrentUser $currentUser,
+        private Sites $sites,
         private ?\Closure $servesRestRequest = null,
     ) {}
 
@@ -59,7 +61,7 @@ final readonly class WordPressServedRequest implements ServedRequest
             return false;
         }
 
-        return $this->currentUser->canEditPosts() && self::hasAdminReferer();
+        return $this->currentUser->canEditPosts() && $this->hasAdminReferer();
     }
 
     private function servesRestRequest(): bool
@@ -79,7 +81,7 @@ final readonly class WordPressServedRequest implements ServedRequest
      * the header is cleaned as `wp_get_referer()` cleans it
      * before `check_admin_referer()` compares it with the admin
      */
-    private static function hasAdminReferer(): bool
+    private function hasAdminReferer(): bool
     {
         if (
             !isset($_SERVER['HTTP_REFERER'])
@@ -89,10 +91,7 @@ final readonly class WordPressServedRequest implements ServedRequest
         }
 
         $referer = wp_sanitize_redirect(wp_unslash($_SERVER['HTTP_REFERER']));
-        $site = $GLOBALS['current_blog'] ?? null;
-        $adminUrl = get_admin_url(
-            $site instanceof \WP_Site ? (int) $site->blog_id : null,
-        );
+        $adminUrl = get_admin_url($this->sites->servingId());
 
         return str_starts_with(
             self::comparable($referer),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna;
 
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Replacement\Domain\Finding\Finding;
 use Polunich\Zminna\Replacement\Domain\Finding\PositionEncoding;
@@ -184,15 +185,20 @@ interface Zminna
      * are reported, and give null
      *
      * @param string $tagText a self-closing or an opening tag as written
-     * @param SiteLocale|string $locale the locale of the visitor,
-     *        one of the locales of the site, or its code, such as `de_DE`
+     * @param SiteLocale|Locale|string $locale the locale of the visitor,
+     *        one of `locales()`: an entry of that list, its `locale()`,
+     *        or a text that names it.
+     *        a text is read as a Unicode locale identifier first,
+     *        such as `de-DE` or `de_DE`; where the site has no such locale,
+     *        it names the first one whose name in WordPress it is,
+     *        letter for letter: `de_DE` names `de-DE-u-nu-latn`
      * @param array<mixed> $requestData the request data of the visitor
      *        that the source needs (`RegisteredSource::requestDataKeys()`),
      *        scalars under their keys
      */
     public function tagPreview(
         string $tagText,
-        SiteLocale|string $locale,
+        SiteLocale|Locale|string $locale,
         array $requestData = [],
     ): ?Result;
 
@@ -260,10 +266,10 @@ interface Zminna
     public function textAttributes(): array;
 
     /**
-     * the locales that the site shows its pages in,
-     * each with its code and whether WordPress translates its pages itself:
+     * the locales that the current site shows its pages in,
+     * each with whether WordPress translates its pages itself:
      * those that the active translation plugin gives,
-     * otherwise the locale of the site, `en_US`
+     * otherwise the locale of the site, `en-US`
      * and those of the installed core translations,
      * as the filter `zminna_locales` leaves them.
      * `tagPreview()` takes one of them.

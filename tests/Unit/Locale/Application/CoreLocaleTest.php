@@ -7,8 +7,8 @@ namespace Polunich\Zminna\Tests\Unit\Locale\Application;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Domain\Code;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 
 final class CoreLocaleTest extends TestCase
 {
@@ -26,7 +26,10 @@ final class CoreLocaleTest extends TestCase
     public function translatesTheRequestInTheLocaleWhoseCoreTranslationItHolds(
     ): void {
         self::assertEquals(
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
             $this->translation->current(),
         );
     }
@@ -34,10 +37,14 @@ final class CoreLocaleTest extends TestCase
     #[Test]
     public function countsALocaleWithoutItsCoreTranslationAsNotLoaded(): void
     {
-        $this->coreTranslations->installedLocaleCodes = ['en_US'];
+        $this->coreTranslations->determinedLocale = 'de-AT';
+        $this->coreTranslations->installedLocales = ['en-US', 'de-DE'];
 
         self::assertEquals(
-            new Locale('uk', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('de-AT'),
+                isLoadedByWordPress: false,
+            ),
             $this->translation->current(),
         );
     }
@@ -50,7 +57,7 @@ final class CoreLocaleTest extends TestCase
 
         self::assertSame(
             1,
-            $this->coreTranslations->installedLocaleCodesCallCount,
+            $this->coreTranslations->installedLocalesCallCount,
         );
     }
 
@@ -62,26 +69,38 @@ final class CoreLocaleTest extends TestCase
     public function givesACallbackOfWordPressTheLocaleOfItsTranslations(): void
     {
         $translation = $this->translation;
-        $this->coreTranslations->translationLocaleCode = 'de_DE';
+        $this->coreTranslations->translationLocale = 'de-DE';
         $meanwhile = [];
         $listener = static function () use ($translation, &$meanwhile): void {
             $meanwhile[] = $translation->current();
         };
-        $this->coreTranslations->determinedLocaleCodeListener = $listener;
+        $this->coreTranslations->determinedLocaleListener = $listener;
 
         $locales = [$translation->current(), $translation->current()];
 
         self::assertEquals(
             [
-                new Locale('uk', isLoadedByWordPress: true),
-                new Locale('uk', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: true,
+                ),
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: true,
+                ),
             ],
             $locales,
         );
         self::assertEquals(
             [
-                new Locale('de_DE', isLoadedByWordPress: false),
-                new Locale('de_DE', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isLoadedByWordPress: false,
+                ),
+                new PageLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isLoadedByWordPress: false,
+                ),
             ],
             $meanwhile,
         );
@@ -94,8 +113,8 @@ final class CoreLocaleTest extends TestCase
     #[Test]
     public function asksWordPressAgainAfterItsCallbackThrew(): void
     {
-        $this->coreTranslations->translationLocaleCode = 'de_DE';
-        $this->coreTranslations->determinedLocaleCodeListener
+        $this->coreTranslations->translationLocale = 'de-DE';
+        $this->coreTranslations->determinedLocaleListener
             = static fn(): never => throw new \RuntimeException('broken.');
         $message = null;
 
@@ -105,11 +124,14 @@ final class CoreLocaleTest extends TestCase
             $message = $exception->getMessage();
         }
 
-        $this->coreTranslations->determinedLocaleCodeListener = null;
+        $this->coreTranslations->determinedLocaleListener = null;
 
         self::assertSame('broken.', $message);
         self::assertEquals(
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
             $this->translation->current(),
         );
     }
@@ -117,17 +139,25 @@ final class CoreLocaleTest extends TestCase
     #[Test]
     public function switchesToAnInstalledLocaleAndRestoresIt(): void
     {
-        $hasSwitched = $this->translation->switchTo(Code::from('en_US'));
+        $hasSwitched = $this->translation->switchTo(
+            Locale::fromIdentifier('en-US'),
+        );
         $switched = $this->translation->current();
         $this->translation->restore();
 
         self::assertTrue($hasSwitched);
         self::assertEquals(
-            new Locale('en_US', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: true,
+            ),
             $switched,
         );
         self::assertEquals(
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
             $this->translation->current(),
         );
     }
@@ -136,10 +166,10 @@ final class CoreLocaleTest extends TestCase
     public function switchesNeitherToTheCurrentLocaleNorToOneNotInstalled(
     ): void {
         self::assertFalse(
-            $this->translation->switchTo(Code::from('uk')),
+            $this->translation->switchTo(Locale::fromIdentifier('uk')),
         );
         self::assertFalse(
-            $this->translation->switchTo(Code::from('de_DE')),
+            $this->translation->switchTo(Locale::fromIdentifier('de-DE')),
         );
         self::assertSame([], $this->coreTranslations->switchedFrom);
     }

@@ -8,7 +8,7 @@ use Polunich\Zminna\Locale\Application\CoreTranslations;
 use Polunich\Zminna\Locale\Application\Report\Failure;
 use Polunich\Zminna\Locale\Application\Report\FailureReports;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\OutputTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 
@@ -38,23 +38,24 @@ use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 final readonly class Weglot implements OutputTranslationPlugin
 {
     /**
-     * the locale codes of the languages that Weglot names in its own way:
-     * read as a locale code, its code names no language or another one,
-     * as `br` names Breton, `sa` Sanskrit and `tw` Twi.
+     * the identifiers of the locales of the languages
+     * that Weglot names by a code of its own:
+     * read as a locale identifier, such a code names no language
+     * or another one, as `br` names Breton, `sa` Sanskrit and `tw` Twi.
      * `br`, `cb`, `fc`, `hm`, `sa` and `tw`
      * are codes of releases of Weglot before 4.3.2
      */
-    private const LOCALE_CODES = [
-        'br' => 'pt_BR',
+    private const LOCALE_IDENTIFIERS = [
+        'br' => 'pt-BR',
         'cb' => 'ceb',
-        'fc' => 'fr_CA',
+        'fc' => 'fr-CA',
         'fl' => 'fil',
         'hm' => 'hmn',
         'hw' => 'haw',
         'il' => 'ilo',
         'kb' => 'ckb',
-        'sa' => 'sr_Latn',
-        'tw' => 'zh_TW',
+        'sa' => 'sr-Latn',
+        'tw' => 'zh-TW',
     ];
 
     public function __construct(
@@ -72,7 +73,7 @@ final readonly class Weglot implements OutputTranslationPlugin
      * the page is known to be translated
      * only where Weglot names both languages
      */
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         $language = $this->functions->call('weglot_get_current_language');
         $original = $this->resultOf('weglot_get_original_language');
@@ -85,7 +86,7 @@ final readonly class Weglot implements OutputTranslationPlugin
             return null;
         }
 
-        return self::localeCode($language);
+        return self::locale($language);
     }
 
     /**
@@ -94,18 +95,18 @@ final readonly class Weglot implements OutputTranslationPlugin
     public function locales(): array
     {
         $locales = [new SiteLocale(
-            $this->coreTranslations->configuredLocaleCode()->text(),
+            $this->coreTranslations->configuredLocale(),
             isTranslatedByWordPress: true,
         )];
         $destinations = $this->resultOf('weglot_get_destination_languages');
 
         foreach (is_array($destinations) ? $destinations : [] as $destination) {
             $language = self::publicLanguage($destination);
-            $code = $language === null ? null : self::localeCode($language);
+            $locale = $language === null ? null : self::locale($language);
 
-            if ($code !== null) {
+            if ($locale !== null) {
                 $locales[] = new SiteLocale(
-                    $code->text(),
+                    $locale,
                     isTranslatedByWordPress: false,
                 );
             }
@@ -222,13 +223,13 @@ final readonly class Weglot implements OutputTranslationPlugin
     }
 
     /**
-     * the locale code of a language as Weglot names it,
-     * or null for a text that is no locale code
+     * the locale of a language as Weglot names it,
+     * or null for a text that is no locale identifier
      */
-    private static function localeCode(string $language): ?Code
+    private static function locale(string $language): ?Locale
     {
-        return Code::tryFrom(
-            self::LOCALE_CODES[$language] ?? $language,
+        return Locale::tryFromIdentifier(
+            self::LOCALE_IDENTIFIERS[$language] ?? $language,
         );
     }
 

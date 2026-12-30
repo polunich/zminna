@@ -37,8 +37,9 @@ final class WordPressWrongUseReportsTest extends WordPressTestCase
             'the <code>zminna_page_locale</code> filter must return a'
                 . ' <code>Polunich\Zminna\Locale\Domain\Locale</code>, a'
                 . ' <code>Polunich\Zminna\Locale\Domain\SiteLocale</code>'
-                . ' or a locale code, such as "de_DE", &lt;b&gt;int&lt;/b&gt;'
-                . ' returned. the locale found for the page stays.',
+                . ' or the identifier of a locale, such as "de_DE",'
+                . ' &lt;b&gt;int&lt;/b&gt; returned. the locale found for the'
+                . ' page stays.',
         ];
         yield 'non-array locales' => [
             WrongUse::NonArrayLocales,
@@ -143,9 +144,9 @@ final class WordPressWrongUseReportsTest extends WordPressTestCase
         self::assertSame(
             'the zminna_page_locale filter must return a'
                 . ' Polunich\Zminna\Locale\Domain\Locale, a'
-                . ' Polunich\Zminna\Locale\Domain\SiteLocale or a locale code,'
-                . ' such as "de_DE", <b>int</b> returned. the locale found'
-                . ' for the page stays.',
+                . ' Polunich\Zminna\Locale\Domain\SiteLocale or the identifier'
+                . ' of a locale, such as "de_DE", <b>int</b> returned. the'
+                . ' locale found for the page stays.',
             (new WordPressWrongUseReports())->text(
                 WrongUse::InvalidPageLocale,
                 '<b>int</b>',

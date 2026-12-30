@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Unit\Locale\Application\TranslationPlugin;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\OutputTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 
 /**
  * an active plugin that keeps the words of its filter `acme_words`,
@@ -23,7 +23,7 @@ final readonly class OutputTranslationPluginStub implements OutputTranslationPlu
         return true;
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }

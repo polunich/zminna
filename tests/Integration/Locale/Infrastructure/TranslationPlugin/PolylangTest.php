@@ -26,7 +26,7 @@ final class PolylangTest extends WordPressTestCase
     #[Test]
     public function leavesTheLocaleOfThePageToWordPress(): void
     {
-        self::assertNull(self::polylang(['de_DE'])->pageLocaleCode());
+        self::assertNull(self::polylang(['de_DE'])->pageLocale());
     }
 
     #[Test]
@@ -44,7 +44,7 @@ final class PolylangTest extends WordPressTestCase
         $locales = self::polylangOver($functions)->locales();
 
         self::assertSame(
-            [['uk', true], ['de_DE', true]],
+            [['uk', true], ['de-DE', true]],
             LocaleRows::of($locales),
         );
         self::assertSame(
@@ -74,18 +74,49 @@ final class PolylangTest extends WordPressTestCase
      */
     #[Test]
     #[DataProvider('translatedTypes')]
-    public function givesTheTranslationsOfAnObjectByTheirLocale(
+    public function givesTheTranslationsOfAnObjectWithTheirLocales(
         ObjectType $type,
         string $functionName,
     ): void {
         $polylang = self::polylangWithTranslations($functionName, [
-            5 => ['en' => 5, 'de' => '50', 'fr' => 500, 'uk' => 'x'],
+            5 => [
+                'en' => 5,
+                'de' => '50',
+                'pt' => 51,
+                'fr' => 500,
+                'uk' => 'x',
+            ],
             6 => [],
         ]);
 
         self::assertSame(
-            [5 => ['en_US' => 5, 'de_DE' => 50]],
-            $polylang->translations($type, [5, 6]),
+            [5 => [5 => 'en-US', 50 => 'de-DE', 51 => 'pt-PT-ao1990']],
+            TranslationRows::of($polylang->translations($type, [5, 6])),
+        );
+    }
+
+    /**
+     * two languages of Polylang may share a locale:
+     * their slugs alone must differ
+     */
+    #[Test]
+    public function givesTheTranslationsInTwoLanguagesOfOneLocale(): void
+    {
+        $functions = new PluginFunctionsSpy([
+            'pll_languages_list' => static fn(array $arguments): array
+                => $arguments['fields'] === 'slug'
+                    ? ['en', 'us']
+                    : ['en_US', 'en_US'],
+            'pll_get_post_translations' => static fn(): array
+                => ['en' => 5, 'us' => 50],
+        ]);
+
+        self::assertSame(
+            [5 => [5 => 'en-US', 50 => 'en-US']],
+            TranslationRows::of(
+                self::polylangOver($functions)
+                    ->translations(ObjectType::Post, [5]),
+            ),
         );
     }
 
@@ -130,8 +161,11 @@ final class PolylangTest extends WordPressTestCase
         ]);
 
         self::assertSame(
-            [5 => ['en_US' => 5]],
-            self::polylangOver($functions)->translations(ObjectType::Post, [5]),
+            [5 => [5 => 'en-US']],
+            TranslationRows::of(
+                self::polylangOver($functions)
+                    ->translations(ObjectType::Post, [5]),
+            ),
         );
     }
 
@@ -383,7 +417,7 @@ final class PolylangTest extends WordPressTestCase
     }
 
     /**
-     * a site in english, german and ukrainian
+     * `pt_PT_ao90` is the name of `pt-PT-ao1990` in WordPress
      *
      * @param array<int, array<string, mixed>> $translations
      *        the answers of the function, by the ID that it is asked for
@@ -395,8 +429,8 @@ final class PolylangTest extends WordPressTestCase
         return self::polylangOver(new PluginFunctionsSpy([
             'pll_languages_list' => static fn(array $arguments): array
                 => $arguments['fields'] === 'slug'
-                    ? ['en', 'de', 'uk']
-                    : ['en_US', 'de_DE', 'uk'],
+                    ? ['en', 'de', 'pt', 'uk']
+                    : ['en_US', 'de_DE', 'pt_PT_ao90', 'uk'],
             $functionName => static fn(int $id): array
                 => $translations[$id],
         ]));

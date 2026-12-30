@@ -8,20 +8,24 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Domain\Formatting\Decimal;
 use Polunich\Zminna\Source\Domain\Formatting\Formatting;
 
 final class FormattingTest extends TestCase
 {
     #[Test]
-    public function holdsTheValueTheArgumentsSortedAndTheLocale(): void
+    public function holdsTheValueTheArgumentsSortedAndThePageLocale(): void
     {
         $number = new Decimal('5');
-        $locale = new Locale('uk', isLoadedByWordPress: true);
+        $pageLocale = new PageLocale(
+            Locale::fromIdentifier('uk'),
+            isLoadedByWordPress: true,
+        );
         $formatting = new Formatting(
             $number,
             ['rounding_mode' => 'half_even', 'decimals' => '2'],
-            $locale,
+            $pageLocale,
         );
 
         self::assertSame($number, $formatting->value());
@@ -31,7 +35,7 @@ final class FormattingTest extends TestCase
         );
         self::assertSame('2', $formatting->argument('decimals'));
         self::assertNull($formatting->argument('currency'));
-        self::assertSame($locale, $formatting->locale());
+        self::assertSame($pageLocale, $formatting->pageLocale());
     }
 
     #[Test]
@@ -42,8 +46,11 @@ final class FormattingTest extends TestCase
         self::assertSame('5', $formatting->value());
         self::assertSame([], $formatting->arguments());
         self::assertEquals(
-            new Locale('en_US', isLoadedByWordPress: false),
-            $formatting->locale(),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: false,
+            ),
+            $formatting->pageLocale(),
         );
     }
 

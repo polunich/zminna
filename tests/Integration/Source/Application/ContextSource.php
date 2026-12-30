@@ -9,9 +9,8 @@ use Polunich\Zminna\Source\Domain\Lookup\Lookup;
 use Polunich\Zminna\Source\Domain\Lookup\Result;
 
 /**
- * gives, for every argument set,
- * the request data under `status` and the locale of its lookup,
- * joined by a space
+ * gives, for every argument set, the request data under `status`
+ * and the identifier of the locale of its lookup, joined by a space
  */
 final class ContextSource implements Source
 {
@@ -38,7 +37,7 @@ final class ContextSource implements Source
     public function results(Lookup $lookup): array
     {
         $value = $lookup->requestData()['status'] . ' '
-            . $lookup->locale()->code();
+            . $lookup->pageLocale()->locale()->identifier();
 
         return array_fill(
             0,

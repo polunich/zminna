@@ -74,7 +74,8 @@ final class CurrencyFormatter implements Formatter
             return Result::withoutValue($money);
         }
 
-        $locale = $formatting->locale();
+        $pageLocale = $formatting->pageLocale();
+        $locale = $pageLocale->locale();
 
         if ($this->icuLocales->holds($locale)) {
             return $this->icuResult($money, $formatting);
@@ -83,7 +84,7 @@ final class CurrencyFormatter implements Formatter
         $this->failureReports->reportOnce(
             __METHOD__,
             Failure::MoneyFellBack,
-            $locale->code(),
+            $locale->identifier(),
         );
         $amount = $money->amount();
         $rounded = DecimalFormatter::rounded(
@@ -96,7 +97,7 @@ final class CurrencyFormatter implements Formatter
             return Result::withoutValue(Reason::ArgumentsInvalid);
         }
 
-        $number = $this->decimalFormatter->resultIn($locale, $rounded);
+        $number = $this->decimalFormatter->resultIn($pageLocale, $rounded);
 
         return $number->withText(
             $number->value() . "\u{00A0}" . $money->currency(),
@@ -134,7 +135,8 @@ final class CurrencyFormatter implements Formatter
      */
     private function icuResult(Money $money, Formatting $formatting): Result
     {
-        $locale = $formatting->locale();
+        $pageLocale = $formatting->pageLocale();
+        $locale = $pageLocale->locale();
         $currency = $money->currency();
         $rounded = DecimalFormatter::rounded(
             $money->amount(),
@@ -146,7 +148,7 @@ final class CurrencyFormatter implements Formatter
             return Result::withoutValue(Reason::ArgumentsInvalid);
         }
 
-        if (!$locale->isLoadedByWordPress()) {
+        if (!$pageLocale->isLoadedByWordPress()) {
             return Result::withLocalizedValue(
                 $this->icuNumbers->moneyText($locale, $rounded, $currency),
             );

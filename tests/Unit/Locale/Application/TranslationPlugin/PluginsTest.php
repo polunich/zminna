@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\MultilingualTextTranslationPlugin;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Tests\Extensions;
 use Polunich\Zminna\Tests\Unit\Shared\Application\ExtensionCallStack;
@@ -20,32 +20,35 @@ final class PluginsTest extends TestCase
     #[Test]
     public function givesTheAnswersOfTheFirstActivePlugin(): void
     {
-        $locales = [new SiteLocale('fr_FR', true)];
+        $locales = [new SiteLocale(Locale::fromIdentifier('fr-FR'), true)];
         $inactive = new TranslationPluginSpy(
             false,
-            'pl_PL',
-            [new SiteLocale('pl_PL', true)],
+            'pl-PL',
+            [new SiteLocale(Locale::fromIdentifier('pl-PL'), true)],
         );
         $later = new TranslationPluginSpy(
             true,
-            'de_DE',
-            [new SiteLocale('de_DE', true)],
+            'de-DE',
+            [new SiteLocale(Locale::fromIdentifier('de-DE'), true)],
         );
         $plugins = new Plugins(
             [
                 $inactive,
-                new TranslationPluginSpy(true, 'fr_FR', $locales),
+                new TranslationPluginSpy(true, 'fr-FR', $locales),
                 $later,
             ],
             Extensions::calls(),
         );
 
         self::assertTrue($plugins->hasActive());
-        self::assertSame('fr_FR', $plugins->pageLocaleCode()?->text());
+        self::assertEquals(
+            Locale::fromIdentifier('fr-FR'),
+            $plugins->pageLocale(),
+        );
         self::assertSame($locales, $plugins->locales());
-        self::assertSame(0, $inactive->pageLocaleCodeCallCount);
+        self::assertSame(0, $inactive->pageLocaleCallCount);
         self::assertSame(0, $inactive->localesCallCount);
-        self::assertSame(0, $later->pageLocaleCodeCallCount);
+        self::assertSame(0, $later->pageLocaleCallCount);
         self::assertSame(0, $later->localesCallCount);
     }
 
@@ -56,15 +59,15 @@ final class PluginsTest extends TestCase
             [
                 new TranslationPluginSpy(
                     false,
-                    'pl_PL',
-                    [new SiteLocale('pl_PL', true)],
+                    'pl-PL',
+                    [new SiteLocale(Locale::fromIdentifier('pl-PL'), true)],
                 ),
             ],
             Extensions::calls(),
         );
 
         self::assertFalse($plugins->hasActive());
-        self::assertNull($plugins->pageLocaleCode());
+        self::assertNull($plugins->pageLocale());
         self::assertNull($plugins->locales());
     }
 
@@ -118,7 +121,10 @@ final class PluginsTest extends TestCase
 
         self::assertSame(
             'Tasse',
-            $plugins->textIn(Code::from('de_DE'), 'en_US=mug&de_DE=Tasse'),
+            $plugins->textIn(
+                Locale::fromIdentifier('de-DE'),
+                'en_US=mug&de_DE=Tasse',
+            ),
         );
     }
 
@@ -151,7 +157,10 @@ final class PluginsTest extends TestCase
 
         self::assertSame(
             'en_US=mug&de_DE=Tasse',
-            $plugins->textIn(Code::from('de_DE'), 'en_US=mug&de_DE=Tasse'),
+            $plugins->textIn(
+                Locale::fromIdentifier('de-DE'),
+                'en_US=mug&de_DE=Tasse',
+            ),
         );
     }
 
@@ -168,9 +177,9 @@ final class PluginsTest extends TestCase
             ['isActive'],
         ];
         yield 'locale of the page' => [
-            static fn(Plugins $plugins): ?Code
-                => $plugins->pageLocaleCode(),
-            ['isActive', 'pageLocaleCode'],
+            static fn(Plugins $plugins): ?Locale
+                => $plugins->pageLocale(),
+            ['isActive', 'pageLocale'],
         ];
         yield 'whether the locale comes from a header' => [
             static fn(Plugins $plugins): bool
@@ -183,15 +192,12 @@ final class PluginsTest extends TestCase
         ];
         yield 'text of a locale' => [
             static fn(Plugins $plugins): string
-                => $plugins->textIn(Code::from('uk'), 'a'),
+                => $plugins->textIn(Locale::fromIdentifier('uk'), 'a'),
             ['isActive', 'textIn'],
         ];
     }
 
     /**
-     * the call stack tells the code that reads it
-     * that a text made meanwhile goes into an answer of the plugin
-     *
      * @param \Closure(Plugins): mixed $answer
      * @param list<string> $calls
      */
@@ -216,7 +222,7 @@ final class PluginsTest extends TestCase
                 return true;
             }
 
-            public function pageLocaleCode(): ?Code
+            public function pageLocale(): ?Locale
             {
                 $this->shown[__FUNCTION__] = ExtensionCallStack::showsACall();
 
@@ -230,7 +236,7 @@ final class PluginsTest extends TestCase
                 return null;
             }
 
-            public function textIn(Code $locale, string $text): string
+            public function textIn(Locale $locale, string $text): string
             {
                 $this->shown[__FUNCTION__] = ExtensionCallStack::showsACall();
 

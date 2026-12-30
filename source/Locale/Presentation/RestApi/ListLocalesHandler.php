@@ -17,6 +17,7 @@ use Polunich\WpJsonApi\Endpoint\Response;
 use Polunich\Zminna\Locale\Application\ListLocales;
 use Polunich\Zminna\Locale\Application\Report\Notification;
 use Polunich\Zminna\Locale\Application\Report\WrongUse;
+use Polunich\Zminna\Locale\Domain\IdentifierStandard;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Shared\Presentation\RestApi\Refusals;
 use Polunich\Zminna\Shared\Presentation\RestApi\RequiredMembers;
@@ -43,13 +44,16 @@ final readonly class ListLocalesHandler implements Handler
             ->name('locales')
             ->responds(ResponseShape::meta(RequiredMembers::codec([
                 'locales' => new ListCodec(RequiredMembers::codec([
-                    'code' => new StringCodec(),
+                    'identifiers' => RequiredMembers::codec(array_map(
+                        static fn(): StringCodec => new StringCodec(),
+                        self::standardsByValue(),
+                    )),
                     'isTranslatedByWordPress' => new BooleanCodec(),
                 ])),
             ])))
             ->tag('locales')
             ->description(
-                'the locales that the site shows its pages in, each with its code and whether WordPress translates its pages itself; a preview takes the code of one of them.',
+                'the locales that the site shows its pages in, each with its identifiers and whether WordPress translates its pages itself. each identifier stands under the name of its standard: `bcp47` is the Unicode BCP 47 locale identifier, such as `de-DE`, `cldr` the Unicode CLDR locale identifier, such as `de_DE`, and `wordpress` the name that WordPress has for the locale. a preview takes any of them. where two locales have one name in WordPress, only the other two identifiers tell them apart.',
             );
     }
 
@@ -65,13 +69,32 @@ final readonly class ListLocalesHandler implements Handler
     }
 
     /**
-     * @return array{code: string, isTranslatedByWordPress: bool}
+     * @return array{
+     *     identifiers: array<string, string>,
+     *     isTranslatedByWordPress: bool,
+     * }
      */
-    private static function members(SiteLocale $locale): array
+    private static function members(SiteLocale $siteLocale): array
     {
+        $locale = $siteLocale->locale();
+
         return [
-            'code' => $locale->code(),
-            'isTranslatedByWordPress' => $locale->isTranslatedByWordPress(),
+            'identifiers' => array_map(
+                $locale->identifier(...),
+                self::standardsByValue(),
+            ),
+            'isTranslatedByWordPress'
+                => $siteLocale->isTranslatedByWordPress(),
         ];
+    }
+
+    /**
+     * each standard by the name of the member that holds its identifier
+     *
+     * @return array<string, IdentifierStandard>
+     */
+    private static function standardsByValue(): array
+    {
+        return array_column(IdentifierStandard::cases(), null, 'value');
     }
 }

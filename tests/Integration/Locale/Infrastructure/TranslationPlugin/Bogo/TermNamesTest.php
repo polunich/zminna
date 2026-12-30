@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlu
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\StaticProperty;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo\TermNames;
 use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
@@ -26,15 +26,15 @@ final class TermNamesTest extends WordPressTestCase
         TermNamesFake::load($names, 'en_US');
         $termNames = self::termNames($names);
         $read = static fn(string $locale): mixed => $termNames
-            ->readIn(Code::from($locale), TermNamesFake::name(...));
+            ->readIn(Locale::fromIdentifier($locale), TermNamesFake::name(...));
 
         self::assertSame('Tassen', $read('de_DE'));
         self::assertSame('Mugs', TermNamesFake::name());
         self::assertSame('Tassen', $read('de_DE'));
-        self::assertNull($read('uk'));
+        self::assertNull($read('de_AT'));
         self::assertSame('Mugs', TermNamesFake::name());
         self::assertSame(
-            ['en_US', 'de_DE', 'uk'],
+            ['en_US', 'de_DE', 'de_AT'],
             TermNamesFake::$loadedLocales,
         );
     }
@@ -45,25 +45,45 @@ final class TermNamesTest extends WordPressTestCase
         $termNames = self::termNames(new \ArrayObject());
         TermNamesFake::$loadedLocales = [];
 
-        $termNames->readIn(Code::from('de_DE'), TermNamesFake::name(...));
-        $termNames->readIn(Code::from('de_DE'), TermNamesFake::name(...));
+        $termNames->readIn(
+            Locale::fromIdentifier('de-DE'),
+            TermNamesFake::name(...),
+        );
+        $termNames->readIn(
+            Locale::fromIdentifier('de-DE'),
+            TermNamesFake::name(...),
+        );
 
         self::assertSame(['de_DE'], TermNamesFake::$loadedLocales);
     }
 
     /**
-     * WordPress takes a language file by any name, such as `sr_latn.mo`,
-     * and the locale of a page has one spelling of each code
+     * @return iterable<string, array{string}>
+     */
+    public static function localesOfTheSerbianNames(): iterable
+    {
+        yield 'locale' => ['sr-Latn'];
+        yield 'locale with an extension' => ['sr-Latn-u-nu-latn'];
+    }
+
+    /**
+     * the name of a language file may have its letters in another case,
+     * as `sr_latn.mo`, and Bogo then keeps the names under `sr_latn`
      */
     #[Test]
-    public function loadsTheNamesOfALocaleByTheNameThatBogoKnows(): void
-    {
+    #[DataProvider('localesOfTheSerbianNames')]
+    public function loadsTheNamesOfALocaleByTheNameThatBogoKnows(
+        string $identifier,
+    ): void {
         $names = new \ArrayObject(['sr_latn' => "\u{0160}olje"]);
 
         self::assertSame(
             "\u{0160}olje",
             self::termNames($names, ['sr_latn'])
-                ->readIn(Code::from('sr_Latn'), TermNamesFake::name(...)),
+                ->readIn(
+                    Locale::fromIdentifier($identifier),
+                    TermNamesFake::name(...),
+                ),
         );
     }
 
@@ -71,14 +91,17 @@ final class TermNamesTest extends WordPressTestCase
      * Bogo of another version may give no list of its locales
      */
     #[Test]
-    public function loadsTheNamesOfALocaleByItsCodeWithoutAList(): void
-    {
-        $names = new \ArrayObject(['de_DE' => 'Tassen']);
+    public function loadsTheNamesOfALocaleByItsNameInWordPressWithoutAList(
+    ): void {
+        $names = new \ArrayObject(['sr_Latn' => "\u{0160}olje"]);
 
         self::assertSame(
-            'Tassen',
-            self::termNames($names, null)
-                ->readIn(Code::from('de_DE'), TermNamesFake::name(...)),
+            "\u{0160}olje",
+            self::termNames($names, 'sr_latn')
+                ->readIn(
+                    Locale::fromIdentifier('sr-Latn'),
+                    TermNamesFake::name(...),
+                ),
         );
     }
 
@@ -102,7 +125,7 @@ final class TermNamesTest extends WordPressTestCase
             new RuntimeCacheStub(),
         );
         $read = static fn(): mixed => $termNames
-            ->readIn(Code::from('de_DE'), TermNamesFake::name(...));
+            ->readIn(Locale::fromIdentifier('de-DE'), TermNamesFake::name(...));
         update_option('blogname', 'first');
         update_blog_option($siteId, 'blogname', 'second');
 
@@ -128,7 +151,7 @@ final class TermNamesTest extends WordPressTestCase
 
         try {
             self::termNames($names)->readIn(
-                Code::from('de_DE'),
+                Locale::fromIdentifier('de-DE'),
                 static fn(): never => throw $exception,
             );
         } catch (\RuntimeException $caught) {
@@ -160,7 +183,10 @@ final class TermNamesTest extends WordPressTestCase
 
         try {
             $termNames
-                ->readIn(Code::from('de_DE'), TermNamesFake::name(...));
+                ->readIn(
+                    Locale::fromIdentifier('de-DE'),
+                    TermNamesFake::name(...),
+                );
         } catch (\RuntimeException $caught) {
         }
 
@@ -186,7 +212,10 @@ final class TermNamesTest extends WordPressTestCase
         self::assertSame(
             'Mugs',
             $termNames
-                ->readIn(Code::from('de_DE'), TermNamesFake::name(...)),
+                ->readIn(
+                    Locale::fromIdentifier('de-DE'),
+                    TermNamesFake::name(...),
+                ),
         );
     }
 
@@ -197,7 +226,7 @@ final class TermNamesTest extends WordPressTestCase
         $runtimeCache = new RuntimeCacheStub();
         $termNames = self::termNames($names, runtimeCache: $runtimeCache);
         $read = static fn(): mixed => $termNames
-            ->readIn(Code::from('de_DE'), TermNamesFake::name(...));
+            ->readIn(Locale::fromIdentifier('de-DE'), TermNamesFake::name(...));
         self::assertSame('Tassen', $read());
 
         $names['de_DE'] = 'Becher';
@@ -215,7 +244,7 @@ final class TermNamesTest extends WordPressTestCase
         $listener = new TranslationChangeListenerSpy();
         $termNames->addChangeListener($listener);
         $read = static fn(): mixed => $termNames
-            ->readIn(Code::from('de_DE'), TermNamesFake::name(...));
+            ->readIn(Locale::fromIdentifier('de-DE'), TermNamesFake::name(...));
         self::assertSame('Tassen', $read());
         $address = 'https://example.org/wp-admin/admin.php?page=bogo-texts'
             . '&locale=de_DE&message=translation_saved&paged=1';
@@ -237,7 +266,7 @@ final class TermNamesTest extends WordPressTestCase
         $names = new \ArrayObject(['de_DE' => 'Tassen']);
         $termNames = self::termNames($names);
         $read = static fn(): mixed => $termNames
-            ->readIn(Code::from('de_DE'), TermNamesFake::name(...));
+            ->readIn(Locale::fromIdentifier('de-DE'), TermNamesFake::name(...));
         $read();
         $name = null;
         add_filter(

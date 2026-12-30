@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Application\Formatter;
 use Polunich\Zminna\Source\Application\Reading\FormatResult;
 use Polunich\Zminna\Source\Application\Registry\FormatterDeclarations;
@@ -57,7 +58,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             Result::withValue('rabbit'),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('rabbit', $result->value());
@@ -71,7 +72,7 @@ final class FormatResultTest extends TestCase
         $formatted = $this->formatResult()(
             $result,
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame($result, $formatted);
@@ -84,7 +85,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             Result::withValue('5'),
             self::tag(null, ['decimals' => '2']),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::ArgumentsInvalid, $result->reason());
@@ -102,33 +103,36 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult($formatter)(
             Result::withValue('5'),
             self::tag('price', ['decimals' => '2']),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('[5 decimals=2 uk]', $result->value());
     }
 
     /**
-     * the locale tells the formatter whether WordPress translates
-     * the request in it
+     * the page locale tells the formatter
+     * whether WordPress loaded the locale for the request
      */
     #[Test]
     public function givesTheFormatterTheLocaleOfTheRead(): void
     {
         $formatter = FormatterSpy::bracketing('price');
-        $locale = new Locale('uk', isLoadedByWordPress: false);
+        $pageLocale = new PageLocale(
+            Locale::fromIdentifier('uk'),
+            isLoadedByWordPress: false,
+        );
 
         $this->formatResult($formatter)(
             Result::withValue('5'),
             self::tag('price'),
-            $locale,
+            $pageLocale,
         );
 
         self::assertSame(
-            [$locale],
+            [$pageLocale],
             array_map(
-                static fn(Formatting $formatting): Locale
-                    => $formatting->locale(),
+                static fn(Formatting $formatting): PageLocale
+                    => $formatting->pageLocale(),
                 $formatter->formattings,
             ),
         );
@@ -140,7 +144,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult(FormatterSpy::bracketing('price'))(
             Result::withValue('5'),
             self::tag('cost'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::FormatterNotRegistered, $result->reason());
@@ -157,7 +161,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult($formatter)(
             Result::withTypedValue(new Decimal('5')),
             self::tag('date'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::ValueNotFormatted, $result->reason());
@@ -180,7 +184,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult($broad, $narrow, $other)(
             Result::withTypedValue(new \DateTimeImmutable('2026-01-01')),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('[DateTimeImmutable uk]', $result->value());
@@ -197,7 +201,7 @@ final class FormatResultTest extends TestCase
         $this->formatResult($first, $second)(
             Result::withTypedValue(new Decimal('5')),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertCount(1, $first->formattings);
@@ -233,7 +237,7 @@ final class FormatResultTest extends TestCase
         $this->formatResult($first, $second)(
             Result::withTypedValue(new \DateTimeImmutable('2026-01-01')),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertCount(1, $first->formattings);
@@ -248,7 +252,7 @@ final class FormatResultTest extends TestCase
         )(
             Result::withTypedValue(new \DateTimeImmutable('2026-01-01')),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::ValueNotFormatted, $result->reason());
@@ -287,7 +291,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult($formatter)(
             Result::withTypedValue(new Decimal('5')),
             self::tag(null, $arguments),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::ArgumentsInvalid, $result->reason());
@@ -324,7 +328,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult($formatter)(
             Result::withValue('5'),
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::FormatterFailed, $result->reason());
@@ -366,12 +370,12 @@ final class FormatResultTest extends TestCase
         $first = $formatResult(
             Result::withValue('5'),
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
         $second = $formatResult(
             Result::withValue('6'),
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::FormatterFailed, $first->reason());
@@ -397,12 +401,12 @@ final class FormatResultTest extends TestCase
             $formatResult(
                 Result::withTypedValue(new Decimal($decimal)),
                 self::tag(),
-                new Locale('uk', isLoadedByWordPress: true),
+                self::ukrainian(),
             );
             $formatResult(
                 Result::withValue($decimal),
                 self::tag('number'),
-                new Locale('uk', isLoadedByWordPress: true),
+                self::ukrainian(),
             );
         }
 
@@ -424,7 +428,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult($formatter)(
             Result::withValue('5'),
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::FormatterFailed, $result->reason());
@@ -451,7 +455,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult($formatter)(
             Result::withValue('5000'),
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::FormatterFailed, $result->reason());
@@ -483,7 +487,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult(self::refusing($reason))(
             Result::withValue('5'),
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame(Reason::FormatterFailed, $result->reason());
@@ -521,7 +525,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult(self::refusing($reason))(
             Result::withValue('5'),
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame($reason, $result->reason());
@@ -540,7 +544,7 @@ final class FormatResultTest extends TestCase
         )(
             Result::withTypedValue($number),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('[' . Decimal::class . ' uk]!', $result->value());
@@ -550,7 +554,7 @@ final class FormatResultTest extends TestCase
                 $number,
                 'acme/price',
                 new ArgumentSet(['sku' => 'a1']),
-                new Locale('uk', isLoadedByWordPress: true),
+                self::ukrainian(),
             ]],
             $this->hooks->valueTextArguments,
         );
@@ -564,7 +568,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             Result::withValue('rabbit'),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('rabbit', $result->value());
@@ -586,7 +590,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             Result::withValue('rabbit'),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('rabbit', $result->value());
@@ -608,7 +612,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             Result::withValue('rabbit'),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('', $result->value());
@@ -657,7 +661,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             $given,
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame($isLocalized, $result->isLocalized());
@@ -697,7 +701,7 @@ final class FormatResultTest extends TestCase
         $result = $formatResult(
             $given,
             self::tag('number'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame($isLocalized, $result->isLocalized());
@@ -720,7 +724,7 @@ final class FormatResultTest extends TestCase
         $result = $formatResult(
             Result::withValue('rabbit'),
             self::tag('title'),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('title 12', $result->value());
@@ -748,7 +752,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             Result::withValue('rabbit'),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('rabbit 12', $result->value());
@@ -770,7 +774,7 @@ final class FormatResultTest extends TestCase
         $result = $this->formatResult()(
             Result::withValue('rabbit placeholder'),
             self::tag(),
-            new Locale('uk', isLoadedByWordPress: true),
+            self::ukrainian(),
         );
 
         self::assertSame('rabbit placeholder', $result->value());
@@ -796,6 +800,14 @@ final class FormatResultTest extends TestCase
             $this->wrongUseReports,
             $this->failureReports,
             $this->placeholderReplacer,
+        );
+    }
+
+    private static function ukrainian(): PageLocale
+    {
+        return new PageLocale(
+            Locale::fromIdentifier('uk'),
+            isLoadedByWordPress: true,
         );
     }
 

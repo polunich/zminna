@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Locale\Infrastructure\TranslationPlugin;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\OutputTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginLocales;
 
@@ -14,7 +14,8 @@ use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginLocales;
  * to that of the request,
  * so that WordPress gives the locale of the page;
  * its locales are those of the published languages
- * of `trp_custom_language_switcher()`, whose codes are locale codes.
+ * of `trp_custom_language_switcher()`,
+ * whose codes are the names that WordPress gives the locales.
  *
  * TranslatePress also translates the text of the page in the output,
  * by its own translations and by machine translation.
@@ -35,7 +36,7 @@ final readonly class TranslatePress implements OutputTranslationPlugin
         return $this->functions->has('trp_custom_language_switcher');
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }

@@ -118,10 +118,11 @@ final class DateTimeFormatter implements Formatter
             return Result::withoutValue(Reason::ValueNotFormatted);
         }
 
-        $locale = $formatting->locale();
+        $pageLocale = $formatting->pageLocale();
+        $locale = $pageLocale->locale();
         $pattern = $formatting->argument('pattern');
 
-        if ($locale->isLoadedByWordPress()) {
+        if ($pageLocale->isLoadedByWordPress()) {
             $text = $this->wordPressText($date, $pattern);
 
             return $text === null
@@ -138,8 +139,8 @@ final class DateTimeFormatter implements Formatter
         $this->failureReports->reportOnce(
             __METHOD__,
             Failure::NumbersAndDatesFellBack,
-            $locale->code(),
-            $this->coreLocale->translationLocaleCode()->text(),
+            $locale->identifier(),
+            $this->coreLocale->translationLocale()->identifier(),
         );
         $text = $this->wordPressText($date, $pattern);
 

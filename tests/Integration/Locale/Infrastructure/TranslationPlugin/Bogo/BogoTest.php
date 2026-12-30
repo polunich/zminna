@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlu
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\StaticProperty;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo\Bogo;
 use Polunich\Zminna\Shared\Domain\ObjectType;
@@ -15,6 +15,7 @@ use Polunich\Zminna\Shared\Presentation\Hook\GuardedHookCallbacks;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\PluginFunction\PluginFunctionsSpy;
 use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlugin\LocaleRows;
+use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlugin\TranslationRows;
 use Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation\TranslationChangeListenerSpy;
 use Polunich\Zminna\Tests\Unit\Shared\Application\RuntimeCacheStub;
 
@@ -30,7 +31,7 @@ final class BogoTest extends WordPressTestCase
     #[Test]
     public function leavesTheLocaleOfThePageToWordPress(): void
     {
-        self::assertNull(self::bogo([])->pageLocaleCode());
+        self::assertNull(self::bogo([])->pageLocale());
     }
 
     /**
@@ -42,7 +43,7 @@ final class BogoTest extends WordPressTestCase
         $bogo = self::bogo([0 => 'uk', 2 => 'en_US']);
 
         self::assertSame(
-            [['uk', true], ['en_US', true]],
+            [['uk', true], ['en-US', true]],
             LocaleRows::of($bogo->locales()),
         );
     }
@@ -64,11 +65,8 @@ final class BogoTest extends WordPressTestCase
         ]]);
 
         self::assertSame(
-            [$germanId],
-            array_column(
-                $bogo->translations(ObjectType::Post, [$id]),
-                'de_DE',
-            ),
+            [$id => [$germanId => 'de-DE', $id => 'en-US']],
+            TranslationRows::of($bogo->translations(ObjectType::Post, [$id])),
         );
     }
 
@@ -108,7 +106,11 @@ final class BogoTest extends WordPressTestCase
         TermNamesFake::load(new \ArrayObject(['en_US' => 'Mugs']), 'en_US');
         $bogo = self::bogo(['en_US', 'de_DE'], ['de_DE' => 'Tassen']);
         $read = static fn(ObjectType $type): mixed => $bogo
-            ->readIn(Code::from('de_DE'), $type, TermNamesFake::name(...));
+            ->readIn(
+                Locale::fromIdentifier('de-DE'),
+                $type,
+                TermNamesFake::name(...),
+            );
 
         self::assertSame('Tassen', $read(ObjectType::Term));
         self::assertSame('Mugs', $read(ObjectType::Post));

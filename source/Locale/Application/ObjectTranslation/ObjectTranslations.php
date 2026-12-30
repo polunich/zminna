@@ -6,7 +6,8 @@ namespace Polunich\Zminna\Locale\Application\ObjectTranslation;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\LocaleMatcher;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 
@@ -23,10 +24,11 @@ final readonly class ObjectTranslations
     public function __construct(private Plugins $plugins) {}
 
     /**
-     * the ID of the object that translates each of the given ones
-     * to the locale, by the ID of the given one.
-     * an object that is in the locale itself or has no translation to it
-     * is left out
+     * the ID of the object that shows in the locale
+     * in place of each given one, by the ID of the given one:
+     * the best match in its translation group (see `LocaleMatcher`).
+     * an object that is the best match itself,
+     * or whose group has no match, is left out
      *
      * @param list<int> $ids
      *
@@ -34,14 +36,18 @@ final readonly class ObjectTranslations
      *
      * @throws ObjectReadException
      */
-    public function idsIn(Code $locale, ObjectType $type, array $ids): array
+    public function idsIn(Locale $locale, ObjectType $type, array $ids): array
     {
         $translatedIds = [];
 
-        foreach ($this->translations($type, $ids) as $id => $idsByLocale) {
-            $translatedId = $idsByLocale[$locale->text()] ?? $id;
+        foreach ($this->translations($type, $ids) as $id => $locales) {
+            // the matcher takes the first of equally good matches,
+            // so the given object comes before the rest of its group
+            $ownLocale = array_intersect_key($locales, [$id => true]);
+            $translatedId = (new LocaleMatcher($ownLocale + $locales))
+                ->bestMatchKey($locale);
 
-            if ($translatedId !== $id) {
+            if ($translatedId !== null && $translatedId !== $id) {
                 $translatedIds[$id] = $translatedId;
             }
         }
@@ -67,7 +73,7 @@ final readonly class ObjectTranslations
 
         foreach ($ids as $id) {
             $groupMemberIds[$id] = array_values(array_unique(
-                [$id, ...array_values($translations[$id] ?? [])],
+                [$id, ...array_keys($translations[$id] ?? [])],
             ));
         }
 
@@ -86,7 +92,7 @@ final readonly class ObjectTranslations
      * @return T
      */
     public function readIn(
-        Code $locale,
+        Locale $locale,
         ObjectType $type,
         \Closure $read,
     ): mixed {
@@ -122,7 +128,7 @@ final readonly class ObjectTranslations
      *
      * @param list<int> $ids
      *
-     * @return array<int, array<string, int>>
+     * @return array<int, array<int, Locale>>
      *
      * @throws ObjectReadException
      */

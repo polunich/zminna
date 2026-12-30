@@ -184,7 +184,8 @@ services:
   # since Compose otherwise runs an image that it built once,
   # whatever PHP_VERSION says.
   # PHP_PULL_POLICY=never runs the image that `make image-load` loaded
-  # as it is, without a build
+  # as it is, without a build.
+  # ZMINNA_TESTS_INTL=0 leaves the extension intl out
   php:
     profiles: [tools]
     image: zminna-php:${PHP_VERSION:-8.3}
@@ -203,6 +204,7 @@ services:
     environment:
       ZMINNA_TESTS_DB_HOST: ${ZMINNA_TESTS_DB_HOST:-mysql}
       WP_MULTISITE: ${WP_MULTISITE:-0}
+      PHP_INI_SCAN_DIR: /usr/local/etc/php/intl-${ZMINNA_TESTS_INTL:-1}
     command: vendor/bin/phpunit --testsuite integration --cache-directory /tmp/phpunit
 
   # the package of a release, written from the index, for Plugin Check

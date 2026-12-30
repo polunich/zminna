@@ -42,7 +42,7 @@ final readonly class WordPressWrongUseReports extends SharedWordPressWrongUseRep
                  * 4: a type of PHP or a text
                  */
                 __(
-                    'the %1$s filter must return a %2$s, a %3$s or a locale code, such as "de_DE", %4$s returned. the locale found for the page stays.',
+                    'the %1$s filter must return a %2$s, a %3$s or the identifier of a locale, such as "de_DE", %4$s returned. the locale found for the page stays.',
                     'zminna',
                 ),
                 [
@@ -78,7 +78,10 @@ final readonly class WordPressWrongUseReports extends SharedWordPressWrongUseRep
                 ],
             ),
             WrongUse::RepeatedLocalesEntry => vsprintf(
-                /* translators: 1: the filter of locales, 2: a locale code */
+                /*
+                 * translators: 1: the filter of locales,
+                 * 2: the identifier of a locale
+                 */
                 __(
                     'the %1$s filter returned the locale "%2$s" more than once. the later one is left out.',
                     'zminna',

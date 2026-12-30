@@ -22,10 +22,11 @@ enum Failure implements SharedFailure
     case ValuesWentToTranslation;
 
     /**
-     * WordPress names a locale by a text that is no locale code,
-     * so the values show as in `en_US`; the text
+     * the text that WordPress gives as its locale names none,
+     * so the values show as in the locale that is built into WordPress;
+     * the text, and the identifier of the built-in locale
      */
-    case WordPressGaveNoLocaleCode;
+    case WordPressGaveNoLocale;
 
     public function allowsValues(): bool
     {

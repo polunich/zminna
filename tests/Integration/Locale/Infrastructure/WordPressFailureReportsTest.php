@@ -18,7 +18,7 @@ final class WordPressFailureReportsTest extends WordPressTestCase
     private const TRANSLATION_PREFIX = 'translated: ';
 
     /**
-     * each failure with arguments of the number its case names,
+     * each failure with the arguments that its case names,
      * and its message in English
      *
      * @return iterable<string, array{Failure, list<string>, string}>
@@ -32,13 +32,14 @@ final class WordPressFailureReportsTest extends WordPressTestCase
                 . ' it may translate 12 of the values of its tags, the'
                 . ' longest of them. show fewer or shorter values on the page.',
         ];
-        yield 'WordPress gave no locale code' => [
-            Failure::WordPressGaveNoLocaleCode,
-            ['<b>de DE</b>'],
-            'WordPress names its locale "&lt;b&gt;de DE&lt;/b&gt;", which is'
-                . ' no locale code, so values show as in en_US. a'
-                . ' locale code is letters, then parts of letters and digits'
-                . ' after "_" or "-", such as "de_DE". check the language of'
+        yield 'WordPress gave no locale' => [
+            Failure::WordPressGaveNoLocale,
+            ['<b>de DE</b>', 'en-US'],
+            'WordPress gives "&lt;b&gt;de DE&lt;/b&gt;" as its locale, which'
+                . ' is no name of a locale, so values show as in the locale'
+                . ' en-US. the name of a locale is a language, with a script,'
+                . ' a region and variants after it where it has them, each'
+                . ' after "_", such as "uk" or "de_DE". check the language of'
                 . ' the site and the plugins that filter the locale.',
         ];
     }

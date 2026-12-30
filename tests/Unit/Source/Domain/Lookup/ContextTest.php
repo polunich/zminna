@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Domain\Lookup\Context;
 
 final class ContextTest extends TestCase
@@ -21,11 +22,14 @@ final class ContextTest extends TestCase
             'complete' => true,
         ];
 
-        $locale = new Locale('de_DE', isLoadedByWordPress: false);
+        $pageLocale = new PageLocale(
+            Locale::fromIdentifier('de-DE'),
+            isLoadedByWordPress: false,
+        );
 
-        $context = new Context($locale, $requestData);
+        $context = new Context($pageLocale, $requestData);
 
-        self::assertSame($locale, $context->locale());
+        self::assertSame($pageLocale, $context->pageLocale());
         self::assertSame($requestData, $context->requestData());
     }
 
@@ -33,7 +37,10 @@ final class ContextTest extends TestCase
     public function hasNoRequestDataUnlessGiven(): void
     {
         $context = new Context(
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
         );
 
         self::assertSame([], $context->requestData());
@@ -83,7 +90,10 @@ final class ContextTest extends TestCase
         $this->expectExceptionMessage($message);
 
         new Context(
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
             // @phpstan-ignore argument.type (request data of the wrong type)
             $requestData,
         );

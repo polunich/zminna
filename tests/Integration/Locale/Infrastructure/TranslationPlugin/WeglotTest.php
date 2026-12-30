@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Weglot;
 use Polunich\Zminna\Locale\Infrastructure\WordPressCoreTranslations;
 use Polunich\Zminna\Locale\Infrastructure\WordPressFailureReports;
+use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\PluginFunction\PluginFunctionsSpy;
 
@@ -27,7 +28,7 @@ final class WeglotTest extends WordPressTestCase
     public function leavesTheLocaleOfAPageInTheOriginalLanguageToWordPress(
     ): void {
         self::assertNull(
-            self::weglot(self::functions('en'))->pageLocaleCode(),
+            self::weglot(self::functions('en'))->pageLocale(),
         );
     }
 
@@ -37,42 +38,45 @@ final class WeglotTest extends WordPressTestCase
     public static function currentLanguages(): iterable
     {
         yield 'language' => ['de', 'de'];
-        yield 'language and region' => ['pt-br', 'pt_BR'];
-        yield 'language and script' => ['sr-latn', 'sr_Latn'];
+        yield 'language and region' => ['pt-br', 'pt-BR'];
+        yield 'language and script' => ['sr-latn', 'sr-Latn'];
         yield 'code of Weglot for Filipino' => ['fl', 'fil'];
         yield 'code of Weglot for Hawaiian' => ['hw', 'haw'];
         yield 'code of Weglot for Ilocano' => ['il', 'ilo'];
         yield 'code of Weglot for Central Kurdish' => ['kb', 'ckb'];
         yield 'former code of Weglot for Brazilian Portuguese' => [
             'br',
-            'pt_BR',
+            'pt-BR',
         ];
         yield 'former code of Weglot for Cebuano' => ['cb', 'ceb'];
-        yield 'former code of Weglot for Canadian French' => ['fc', 'fr_CA'];
+        yield 'former code of Weglot for Canadian French' => ['fc', 'fr-CA'];
         yield 'former code of Weglot for Hmong' => ['hm', 'hmn'];
         yield 'former code of Weglot for Serbian in Latin script' => [
             'sa',
-            'sr_Latn',
+            'sr-Latn',
         ];
         yield 'former code of Weglot for Traditional Chinese' => [
             'tw',
-            'zh_TW',
+            'zh-TW',
         ];
-        yield 'text that is no code' => ['not a code', null];
+        yield 'text that is no locale identifier' => [
+            'not a locale',
+            null,
+        ];
         yield 'no text' => [null, null];
     }
 
     #[Test]
     #[DataProvider('currentLanguages')]
-    public function givesTheLocaleCodeOfAPageInADestinationLanguage(
+    public function givesTheLocaleOfAPageInADestinationLanguage(
         mixed $language,
-        ?string $code,
+        ?string $identifier,
     ): void {
         self::assertSame(
-            $code,
+            $identifier,
             self::weglot(self::functions($language))
-                ->pageLocaleCode()
-                ?->text(),
+                ->pageLocale()
+                ?->identifier(),
         );
     }
 
@@ -100,7 +104,7 @@ final class WeglotTest extends WordPressTestCase
     public function leavesTheLocaleOfAPageToWordPressWithoutAnOriginalLanguage(
         PluginFunctionsSpy $functions,
     ): void {
-        self::assertNull(self::weglot($functions)->pageLocaleCode());
+        self::assertNull(self::weglot($functions)->pageLocale());
     }
 
     #[Test]
@@ -111,17 +115,19 @@ final class WeglotTest extends WordPressTestCase
             ['language_to' => 'pt-br', 'public' => true],
             ['language_to' => 'fr', 'public' => false],
             ['language_to' => 'it', 'public' => 1],
+            ['language_to' => 'es'],
             ['language_to' => 'hw', 'public' => true],
+            ['language_to' => ['ja'], 'public' => true],
             ['public' => true],
             'not a code',
-            5,
+            (object) ['language_to' => 'pl', 'public' => true],
         ]))->locales();
 
         self::assertSame(
             [
-                ['en_US', true],
+                ['en-US', true],
                 ['de', false],
-                ['pt_BR', false],
+                ['pt-BR', false],
                 ['haw', false],
             ],
             LocaleRows::of($locales),
@@ -137,7 +143,7 @@ final class WeglotTest extends WordPressTestCase
             'weglot_get_current_language' => static fn(): string => 'en',
             'weglot_get_original_language' => static fn(): string => 'en',
         ])];
-        yield 'no list' => [self::functions('en', null)];
+        yield 'no list' => [self::functions('en', 'de')];
     }
 
     #[Test]
@@ -146,7 +152,7 @@ final class WeglotTest extends WordPressTestCase
         PluginFunctionsSpy $functions,
     ): void {
         self::assertSame(
-            [['en_US', true]],
+            [['en-US', true]],
             LocaleRows::of(self::weglot($functions)->locales()),
         );
     }
@@ -319,7 +325,10 @@ final class WeglotTest extends WordPressTestCase
 
         return new Weglot(
             $functions,
-            new WordPressCoreTranslations($failureReports),
+            new WordPressCoreTranslations(
+                $failureReports,
+                new WordPressSites(),
+            ),
             $failureReports,
         );
     }

@@ -7,7 +7,7 @@ namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlu
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\WpGlobus;
 use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\PluginFunction\PluginFunctionsSpy;
 
@@ -23,7 +23,7 @@ final class WpGlobusTest extends TestCase
     #[Test]
     public function leavesTheLocaleOfThePageToWordPress(): void
     {
-        self::assertNull(self::wpGlobus(null)->pageLocaleCode());
+        self::assertNull(self::wpGlobus(null)->pageLocale());
     }
 
     #[Test]
@@ -34,7 +34,7 @@ final class WpGlobusTest extends TestCase
         $config->enabled_locale = ['uk', 'de_DE'];
 
         self::assertSame(
-            [['uk', true], ['de_DE', true]],
+            [['uk', true], ['de-DE', true]],
             LocaleRows::of(self::wpGlobus($config)->locales()),
         );
     }
@@ -54,6 +54,7 @@ final class WpGlobusTest extends TestCase
     public static function languages(): iterable
     {
         yield 'enabled locale' => ['de_DE', 'de'];
+        yield 'the same locale with an extension' => ['de-DE-u-nu-latn', 'de'];
         yield 'locale that the site does not have' => ['fr_FR', ''];
     }
 
@@ -70,7 +71,32 @@ final class WpGlobusTest extends TestCase
 
         self::assertSame(
             "a in {$language}",
-            (new WpGlobus($functions))->textIn(Code::from($locale), 'a'),
+            (new WpGlobus($functions))->textIn(
+                Locale::fromIdentifier($locale),
+                'a',
+            ),
+        );
+    }
+
+    /**
+     * the built-in list of WPGlobus has a language of the locale,
+     * and the site adds another one under a code of its own
+     */
+    #[Test]
+    public function takesTheTextOfTheLastLanguageOfSeveralInOneLocale(): void
+    {
+        $functions = self::functionsOfTexts(
+            static fn(string $text, string $language): string
+                => "{$text} in {$language}",
+            ['de' => 'de_DE', 'en' => 'en_US', 'ger' => 'de_DE'],
+        );
+
+        self::assertSame(
+            'a in ger',
+            (new WpGlobus($functions))->textIn(
+                Locale::fromIdentifier('de-DE'),
+                'a',
+            ),
         );
     }
 
@@ -80,12 +106,15 @@ final class WpGlobusTest extends TestCase
         $functions = self::functionsOfTexts(
             static fn(string $text, string $language): string
                 => "{$text} in {$language}",
-            false,
+            'de_DE',
         );
 
         self::assertSame(
             'a in ',
-            (new WpGlobus($functions))->textIn(Code::from('de_DE'), 'a'),
+            (new WpGlobus($functions))->textIn(
+                Locale::fromIdentifier('de-DE'),
+                'a',
+            ),
         );
     }
 
@@ -96,7 +125,10 @@ final class WpGlobusTest extends TestCase
 
         self::assertSame(
             'a',
-            (new WpGlobus($functions))->textIn(Code::from('de_DE'), 'a'),
+            (new WpGlobus($functions))->textIn(
+                Locale::fromIdentifier('de-DE'),
+                'a',
+            ),
         );
     }
 

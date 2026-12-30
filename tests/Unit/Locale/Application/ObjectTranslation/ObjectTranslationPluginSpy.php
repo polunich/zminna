@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation;
 
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslationPlugin;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChangeListener;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 
@@ -33,8 +33,8 @@ final class ObjectTranslationPluginSpy implements ObjectTranslationPlugin
     public ?TranslationChangeListener $listener = null;
 
     /**
-     * @param list<array<string, int>> $groups the IDs of the objects
-     *        that translate each other, by the code of their locale
+     * @param list<array<int, string>> $groups the identifiers of the locales
+     *        of the objects that translate each other, by the ID of the object
      */
     public function __construct(
         public array $groups = [],
@@ -47,7 +47,7 @@ final class ObjectTranslationPluginSpy implements ObjectTranslationPlugin
         return $this->isActive;
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }
@@ -68,8 +68,14 @@ final class ObjectTranslationPluginSpy implements ObjectTranslationPlugin
         $translations = [];
 
         foreach ($type === $this->type ? $this->groups : [] as $group) {
-            foreach (array_intersect($ids, $group) as $id) {
-                $translations[$id] = $group;
+            $locales = array_map(
+                static fn(string $identifier): Locale
+                    => Locale::fromIdentifier($identifier),
+                $group,
+            );
+
+            foreach (array_intersect($ids, array_keys($group)) as $id) {
+                $translations[$id] = $locales;
             }
         }
 

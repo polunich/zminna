@@ -72,7 +72,7 @@ final class FormatterSpy implements Formatter
             $parts[] = $name . '=' . $argument;
         }
 
-        $parts[] = $formatting->locale()->code();
+        $parts[] = $formatting->pageLocale()->locale()->identifier();
 
         return '[' . implode(' ', $parts) . ']';
     }

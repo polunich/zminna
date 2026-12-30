@@ -106,6 +106,14 @@ enum Failure implements SharedFailure
     case NumbersAndDatesFellBack;
 
     /**
+     * the numbering system that a locale names does not serve:
+     * it has no digits, and numbers show in the default one of the locale,
+     * or ICU does not know it, and dates do as well;
+     * the locale, and the locale without the system that it names
+     */
+    case NumberingSystemFellBack;
+
+    /**
      * money shows as the number and the code of its currency,
      * for want of the data of ICU; its locale
      */
@@ -116,6 +124,7 @@ enum Failure implements SharedFailure
         return match ($this) {
             self::TranslationsUnread,
             self::NumbersAndDatesFellBack,
+            self::NumberingSystemFellBack,
             self::MoneyFellBack => true,
             default => false,
         };

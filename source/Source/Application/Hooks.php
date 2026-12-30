@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Application;
 
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Domain\Lookup\ArgumentSet;
 
 /**
@@ -27,7 +27,7 @@ interface Hooks
         string|object $value,
         string $source,
         ArgumentSet $argumentSet,
-        Locale $locale,
+        PageLocale $pageLocale,
     ): mixed;
 
     /**

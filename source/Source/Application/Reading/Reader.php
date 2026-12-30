@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Application\Reading;
 
-use Polunich\Zminna\Locale\Application\PageLocale;
+use Polunich\Zminna\Locale\Application\DeterminePageLocale;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
-use Polunich\Zminna\Locale\Domain\Code;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Application\RecursionGuard;
 use Polunich\Zminna\Shared\Application\RuntimeCache;
 use Polunich\Zminna\Shared\Application\RuntimeCachedObject;
@@ -56,7 +56,7 @@ final class Reader
         private readonly RegisteredEntries $registeredEntries,
         private readonly RequestData $requestData,
         private readonly FormatResult $formatResult,
-        private readonly PageLocale $pageLocale,
+        private readonly DeterminePageLocale $determinePageLocale,
         private readonly Plugins $translationPlugins,
         private readonly Sites $sites,
         private readonly FailureReports $failureReports,
@@ -112,12 +112,14 @@ final class Reader
             ];
         }
 
-        $locale = $context === null ? ($this->pageLocale)() : $context->locale();
+        $pageLocale = $context === null
+            ? ($this->determinePageLocale)()
+            : $context->pageLocale();
         $tagTexts = array_map(static fn(Tag $tag): string => $tag->text(), $tags);
         $reading = serialize([
             $tagTexts,
-            $locale->code(),
-            $locale->isLoadedByWordPress(),
+            $pageLocale->locale()->identifier(),
+            $pageLocale->isLoadedByWordPress(),
             $context?->requestData(),
             $this->sites->currentId(),
         ]);
@@ -127,7 +129,7 @@ final class Reader
             fn(): array => $this->formattedResults(
                 $tags,
                 $sources,
-                $locale,
+                $pageLocale,
                 $context,
             ),
             fn(): array => $this->resultsInsideItself($tagTexts),
@@ -244,7 +246,7 @@ final class Reader
     private function formattedResults(
         array $tags,
         array $sources,
-        Locale $locale,
+        PageLocale $pageLocale,
         ?Context $context,
     ): array {
         $argumentSets = [];
@@ -267,7 +269,7 @@ final class Reader
                 $name,
                 $sources[$name] ?? null,
                 $sourceArgumentSets,
-                $locale,
+                $pageLocale,
                 $context,
             ));
         }
@@ -276,7 +278,7 @@ final class Reader
             fn(Tag $tag): Result => ($this->formatResult)(
                 $results[$tag->source()][Memo::key($tag->arguments())],
                 $tag,
-                $locale,
+                $pageLocale,
             ),
             $tags,
         );
@@ -295,7 +297,7 @@ final class Reader
         string $name,
         ?IsolatedSource $source,
         array $argumentSets,
-        Locale $locale,
+        PageLocale $pageLocale,
         ?Context $context,
     ): array {
         if ($source === null) {
@@ -321,7 +323,7 @@ final class Reader
         }
 
         $siteId = $this->sites->currentId();
-        $sourceContext = new Context($locale, $requestData);
+        $sourceContext = new Context($pageLocale, $requestData);
         $memo = $this->memo->current();
         $results = [];
         $unread = [];
@@ -449,7 +451,7 @@ final class Reader
             return $failedResults;
         }
 
-        $locale = Code::from($context->locale()->code());
+        $locale = $context->pageLocale()->locale();
 
         return array_map(
             fn(Result $result): Result => $this->translated(
@@ -496,7 +498,7 @@ final class Reader
      * of the site keeps the translations of a text in the text itself.
      * a source has put a localized text into the locale already
      */
-    private function translated(Result $result, Code $locale): Result
+    private function translated(Result $result, Locale $locale): Result
     {
         $text = $result->value();
 

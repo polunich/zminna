@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Infrastructure\Formatting;
 
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Application\Formatter;
 use Polunich\Zminna\Source\Application\Report\Failure;
 use Polunich\Zminna\Source\Application\Report\FailureReports;
@@ -86,7 +86,7 @@ final class DecimalFormatter implements Formatter
 
         return $rounded === null
             ? Result::withoutValue(Reason::ArgumentsInvalid)
-            : $this->resultIn($formatting->locale(), $rounded);
+            : $this->resultIn($formatting->pageLocale(), $rounded);
     }
 
     /**
@@ -113,13 +113,15 @@ final class DecimalFormatter implements Formatter
      * the number in the locale,
      * with as many digits after the separator as it has
      */
-    public function resultIn(Locale $locale, Decimal $number): Result
+    public function resultIn(PageLocale $pageLocale, Decimal $number): Result
     {
-        if ($locale->isLoadedByWordPress()) {
+        if ($pageLocale->isLoadedByWordPress()) {
             return Result::withLocalizedValue(
                 $this->wordPressNumbers->numberText($number),
             );
         }
+
+        $locale = $pageLocale->locale();
 
         if ($this->icuLocales->holds($locale)) {
             return Result::withLocalizedValue(
@@ -130,8 +132,8 @@ final class DecimalFormatter implements Formatter
         $this->failureReports->reportOnce(
             __METHOD__,
             Failure::NumbersAndDatesFellBack,
-            $locale->code(),
-            $this->coreLocale->translationLocaleCode()->text(),
+            $locale->identifier(),
+            $this->coreLocale->translationLocale()->identifier(),
         );
 
         return Result::withValue($this->wordPressNumbers->numberText($number));

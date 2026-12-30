@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation;
 
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectReadTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 
 /**
- * a plugin that translates what WordPress reads to its current locale,
- * which is that of the read while one runs
+ * stands in for a plugin that translates objects while WordPress reads them.
+ * it translates nothing itself:
+ * `$locale` tells a test the locale of the read in progress,
+ * and outside a read the one that the constructor takes
  */
 final class ObjectReadTranslationPluginFake implements ObjectReadTranslationPlugin
 {
@@ -26,7 +28,7 @@ final class ObjectReadTranslationPluginFake implements ObjectReadTranslationPlug
         return true;
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }
@@ -37,12 +39,12 @@ final class ObjectReadTranslationPluginFake implements ObjectReadTranslationPlug
     }
 
     public function readIn(
-        Code $locale,
+        Locale $locale,
         ObjectType $type,
         \Closure $read,
     ): mixed {
         $former = $this->locale;
-        $this->locale = $locale->text();
+        $this->locale = $locale->identifier();
         $this->type = $type;
 
         try {

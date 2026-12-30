@@ -49,6 +49,10 @@ locale of the read.
   price alike; elsewhere it has the separators that the data give money. no float holds the amount,
   so its digits have no limit. without the data `currency` shows the number and the code of the
   currency, which it reports once in a request.
+* a locale may name a numbering system without digits, such as Roman numerals. such a system writes
+  the whole numbers of a date but no fraction, so numbers and money take the default system of the
+  locale, which always has digits. where ICU does not know the system of a locale, dates take the
+  default one too. the formatter reports either once in a request for each locale.
 
 ## status
 

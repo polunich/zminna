@@ -28,6 +28,13 @@ RUN apt-get update \
     fi \
     && rm -rf /var/lib/apt/lists/*
 
+# two folders of settings, one of which `PHP_INI_SCAN_DIR` names:
+# `intl-1` loads every extension of the image,
+# and `intl-0` all but intl, which a host may leave out
+RUN ln -s conf.d /usr/local/etc/php/intl-1 \
+    && cp -R /usr/local/etc/php/conf.d /usr/local/etc/php/intl-0 \
+    && rm /usr/local/etc/php/intl-0/docker-php-ext-intl.ini
+
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 
 # Strauss, which prefixes the namespaces of the packages

@@ -23,11 +23,11 @@ final class TranslatePressTest extends WordPressTestCase
     #[Test]
     public function leavesTheLocaleOfThePageToWordPress(): void
     {
-        self::assertNull(self::translatePress([])->pageLocaleCode());
+        self::assertNull(self::translatePress([])->pageLocale());
     }
 
     #[Test]
-    public function givesTheCodesOfItsPublishedLanguages(): void
+    public function givesTheLocalesOfItsPublishedLanguages(): void
     {
         $locales = self::translatePress([
             'en_US' => ['language_code' => 'en_US', 'flag_link' => 'en.png'],
@@ -37,7 +37,7 @@ final class TranslatePressTest extends WordPressTestCase
         ])->locales();
 
         self::assertSame(
-            [['en_US', true], ['de_DE', true]],
+            [['en-US', true], ['de-DE', true]],
             LocaleRows::of($locales),
         );
     }

@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Tests\Integration\Harness;
 
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Application\PageLocale;
+use Polunich\Zminna\Locale\Application\DeterminePageLocale;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\ShownValues;
@@ -640,6 +640,17 @@ abstract class WordPressTestCase extends TestCase
     }
 
     /**
+     * skips the test where the extension intl is loaded,
+     * for a test of what a host without it shows
+     */
+    protected static function skipWithIntl(): void
+    {
+        if (extension_loaded('intl')) {
+            self::markTestSkipped('the test needs PHP without intl.');
+        }
+    }
+
+    /**
      * @param array{locale: mixed, translationLocale: string} $locale
      */
     private static function restoreLocale(array $locale): void
@@ -914,6 +925,7 @@ abstract class WordPressTestCase extends TestCase
     {
         return new WordPressCoreTranslations(
             new LocaleWordPressFailureReports(),
+            new WordPressSites(),
         );
     }
 
@@ -954,17 +966,19 @@ abstract class WordPressTestCase extends TestCase
                 $failureReports,
                 $latePlaceholderReplacer,
             ),
-            new PageLocale(
+            new DeterminePageLocale(
                 new Plugins([], Extensions::calls()),
                 new SiteLocales(
                     new Plugins([], Extensions::calls()),
                     $coreTranslations,
                     new LocaleWordPressHooks(),
                     new LocaleWordPressWrongUseReports(),
+                    new WordPressSites(),
                 ),
                 new CoreLocale($coreTranslations),
                 new LocaleWordPressHooks(),
                 new LocaleWordPressWrongUseReports(),
+                new WordPressSites(),
             ),
             new Plugins([], Extensions::calls()),
             new WordPressSites(),
@@ -1228,6 +1242,7 @@ abstract class WordPressTestCase extends TestCase
             $servedRequest ?? new ReplacementWordPressServedRequest(
                 new EditRequests($currentUser),
                 $currentUser,
+                new WordPressSites(),
             ),
             self::replacementHooks(),
             new ReplacementWordPressWrongUseReports(),

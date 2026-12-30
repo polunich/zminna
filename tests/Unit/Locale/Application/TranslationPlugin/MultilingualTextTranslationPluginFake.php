@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Unit\Locale\Application\TranslationPlugin;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\MultilingualTextTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\IdentifierStandard;
+use Polunich\Zminna\Locale\Domain\Locale;
 
 /**
  * a plugin whose texts hold their translations as a query string does,
- * such as `en_US=mug&de_DE=Tasse`
+ * such as `en_US=mug&de_DE=Tasse`,
+ * each under the name that WordPress has for its locale
  */
 final readonly class MultilingualTextTranslationPluginFake implements MultilingualTextTranslationPlugin
 {
@@ -20,7 +22,7 @@ final readonly class MultilingualTextTranslationPluginFake implements Multilingu
         return $this->isActive;
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }
@@ -30,10 +32,11 @@ final readonly class MultilingualTextTranslationPluginFake implements Multilingu
         return null;
     }
 
-    public function textIn(Code $locale, string $text): string
+    public function textIn(Locale $locale, string $text): string
     {
         parse_str($text, $texts);
-        $translation = $texts[$locale->text()] ?? null;
+        $name = $locale->identifier(IdentifierStandard::WordPress);
+        $translation = $texts[$name] ?? null;
 
         return is_string($translation) ? $translation : $text;
     }

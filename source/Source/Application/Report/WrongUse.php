@@ -182,9 +182,9 @@ enum WrongUse: string implements SharedWrongUse
     case DefectiveTag = 'defective_tag';
 
     /**
-     * a preview names a locale that is none of the locales of the site,
-     * by a code of another locale or a text that is no locale code;
-     * the text and the codes of the locales of the site
+     * a preview is given what names none of the locales of the site:
+     * another locale, or a text that names no locale;
+     * its text and the identifiers of the locales of the site
      */
     case UnknownLocale = 'unknown_locale';
 

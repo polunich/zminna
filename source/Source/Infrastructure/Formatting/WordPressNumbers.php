@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Infrastructure\Formatting;
 
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Source\Domain\Formatting\Decimal;
 
 /**
@@ -67,10 +66,7 @@ final readonly class WordPressNumbers
     private function unfilteredText(Decimal $number): string
     {
         [$decimalPoint, $thousandsSeparator] = self::separators();
-        $locale = new Locale(
-            $this->coreLocale->translationLocaleCode()->text(),
-            isLoadedByWordPress: true,
-        );
+        $locale = $this->coreLocale->translationLocale();
 
         if (
             !self::areOfTheLocale($decimalPoint, $thousandsSeparator)

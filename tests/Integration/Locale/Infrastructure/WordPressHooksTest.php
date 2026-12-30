@@ -15,7 +15,7 @@ final class WordPressHooksTest extends WordPressTestCase
     #[Test]
     public function givesThePageLocaleWithoutAFilter(): void
     {
-        $locale = new Locale('de_DE', isLoadedByWordPress: true);
+        $locale = Locale::fromIdentifier('de-DE');
 
         self::assertSame(
             $locale,
@@ -26,7 +26,7 @@ final class WordPressHooksTest extends WordPressTestCase
     #[Test]
     public function givesWhatTheFilterOfThePageLocaleReturns(): void
     {
-        $found = new Locale('de_DE', isLoadedByWordPress: true);
+        $found = Locale::fromIdentifier('de-DE');
         $arguments = [];
         add_filter(
             'zminna_page_locale',
@@ -46,7 +46,10 @@ final class WordPressHooksTest extends WordPressTestCase
     #[Test]
     public function givesTheLocalesWithoutAFilter(): void
     {
-        $locales = [new SiteLocale('uk', isTranslatedByWordPress: true)];
+        $locales = [new SiteLocale(
+            Locale::fromIdentifier('uk'),
+            isTranslatedByWordPress: true,
+        )];
 
         self::assertSame(
             $locales,
@@ -57,12 +60,18 @@ final class WordPressHooksTest extends WordPressTestCase
     #[Test]
     public function givesWhatTheFilterOfLocalesReturns(): void
     {
-        $added = new SiteLocale('fr', isTranslatedByWordPress: false);
+        $added = new SiteLocale(
+            Locale::fromIdentifier('fr'),
+            isTranslatedByWordPress: false,
+        );
         add_filter(
             'zminna_locales',
             static fn(array $locales): array => [...$locales, $added],
         );
-        $locales = [new SiteLocale('uk', isTranslatedByWordPress: true)];
+        $locales = [new SiteLocale(
+            Locale::fromIdentifier('uk'),
+            isTranslatedByWordPress: true,
+        )];
 
         self::assertSame(
             [...$locales, $added],

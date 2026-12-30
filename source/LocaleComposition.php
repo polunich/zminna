@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Polunich\Zminna;
 
 use Polunich\Zminna\Locale\Application\CoreLocale;
+use Polunich\Zminna\Locale\Application\DeterminePageLocale;
 use Polunich\Zminna\Locale\Application\ListLocales;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
-use Polunich\Zminna\Locale\Application\PageLocale;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\HeaderTranslationPlugin;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\OutputTranslationPlugin;
@@ -54,7 +54,7 @@ final readonly class LocaleComposition
 
     public ObjectTranslations $objectTranslations;
 
-    public PageLocale $pageLocale;
+    public DeterminePageLocale $determinePageLocale;
 
     public SiteLocales $siteLocales;
 
@@ -81,7 +81,10 @@ final readonly class LocaleComposition
     ) {
         $this->wrongUseReports = new WordPressWrongUseReports();
         $failureReports = new WordPressFailureReports();
-        $coreTranslations = new WordPressCoreTranslations($failureReports);
+        $coreTranslations = new WordPressCoreTranslations(
+            $failureReports,
+            $sites,
+        );
         $functions = new GlobalFunctions();
         $this->bogo = new Bogo(
             $functions,
@@ -135,16 +138,18 @@ final readonly class LocaleComposition
             $coreTranslations,
             $hooks,
             $this->wrongUseReports,
+            $sites,
         );
         $this->coreLocale = new CoreLocale(
             $coreTranslations,
         );
-        $this->pageLocale = new PageLocale(
+        $this->determinePageLocale = new DeterminePageLocale(
             $plugins,
             $this->siteLocales,
             $this->coreLocale,
             $hooks,
             $this->wrongUseReports,
+            $sites,
         );
         $this->listLocales = new ListLocales(
             $this->siteLocales,

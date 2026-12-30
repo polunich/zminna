@@ -7,71 +7,80 @@ namespace Polunich\Zminna\Locale\Infrastructure;
 use Polunich\Zminna\Locale\Application\CoreTranslations;
 use Polunich\Zminna\Locale\Application\Report\Failure;
 use Polunich\Zminna\Locale\Application\Report\FailureReports;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\IdentifierStandard;
+use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
+use Polunich\Zminna\Shared\Application\Sites;
 
 /**
  * reads and switches the locale through the functions of WordPress,
- * which name a locale by a text of their own.
- * a name that is no locale code is reported once in a request
- * and read as `Code::DEFAULT`
+ * which name a locale by the name of its language pack.
+ * a text that names no locale is reported once in a request
+ * and read as the locale that is built into WordPress
  *
  * @internal
  */
 final readonly class WordPressCoreTranslations implements CoreTranslations
 {
-    public function __construct(private FailureReports $failureReports) {}
+    /**
+     * the option of a site and of a network that names its locale,
+     * empty for the one that is built into WordPress
+     */
+    private const LOCALE_OPTION = 'WPLANG';
 
-    public function determinedLocaleCode(): Code
+    public function __construct(
+        private FailureReports $failureReports,
+        private Sites $sites,
+    ) {}
+
+    public function determinedLocale(): Locale
     {
-        return $this->code(__METHOD__, determine_locale());
+        return $this->locale(__METHOD__, determine_locale());
     }
 
-    public function translationLocaleCode(): Code
+    public function translationLocale(): Locale
     {
-        return $this->code(
+        return $this->locale(
             __METHOD__,
             \WP_Translation_Controller::get_instance()->get_locale(),
         );
     }
 
-    public function configuredLocaleCode(): Code
+    public function configuredLocale(): Locale
     {
-        return $this->code(__METHOD__, get_locale());
+        $isServing = $this->sites->currentId() === $this->sites->servingId();
+
+        return $this->locale(
+            __METHOD__,
+            $isServing ? get_locale() : self::nameInTheSettings(),
+        );
     }
 
     /**
      * the list that the locale switcher of WordPress builds, read again:
      * the switcher keeps its own copy private.
-     * a language pack whose name is no locale code names no locale
+     * a language pack whose name names no locale is left out
      */
-    public function installedLocaleCodes(): array
+    public function installedLocales(): array
     {
-        $codes = [];
+        $locales = [];
 
-        foreach (self::installedNames() as $name) {
-            $code = Code::tryFrom($name);
-
-            if ($code !== null) {
-                $codes[$code->text()] = $code;
-            }
+        foreach (LocaleNames::localesFrom(self::installedNames()) as $locale) {
+            $locales[$locale->identifier()] = $locale;
         }
 
-        return array_values($codes);
+        return array_values($locales);
     }
 
     /**
      * WordPress switches to a locale by the very name of its language pack,
-     * so the name that the code stands for is found among the installed ones
+     * so the name of the locale is found among the installed ones
      */
-    public function switchLocale(Code $code): bool
+    public function switchLocale(Locale $locale): bool
     {
-        foreach (self::installedNames() as $name) {
-            if (Code::tryFrom($name)?->equals($code) === true) {
-                return switch_to_locale($name);
-            }
-        }
+        $name = LocaleNames::nameOf($locale, self::installedNames());
 
-        return false;
+        return $name !== null && switch_to_locale($name);
     }
 
     public function restoreLocale(): void
@@ -80,28 +89,54 @@ final readonly class WordPressCoreTranslations implements CoreTranslations
     }
 
     /**
-     * @param string $functionName the method that read the name
+     * the name of the locale in the settings of the current site,
+     * or in those of the network where the site has none.
+     * `get_locale()` reads these settings once in a request,
+     * so after `switch_to_blog()` it still gives the name of the former site.
+     * the filter `locale` is left out,
+     * since its callbacks are those of the site that serves the request
      */
-    private function code(string $functionName, string $name): Code
+    private static function nameInTheSettings(): string
     {
-        $code = Code::tryFrom($name);
+        $name = get_option(self::LOCALE_OPTION);
 
-        if ($code !== null) {
-            return $code;
+        if ($name === false) {
+            $name = get_site_option(self::LOCALE_OPTION);
         }
 
-        $this->failureReports->reportOnce(
-            $functionName,
-            Failure::WordPressGaveNoLocaleCode,
+        return is_string($name) && $name !== ''
+            ? $name
+            : self::builtInName();
+    }
+
+    /**
+     * @param string $functionName the method that read the name
+     */
+    private function locale(string $functionName, string $name): Locale
+    {
+        $locale = Locale::tryFromIdentifier(
             $name,
+            IdentifierStandard::WordPress,
         );
 
-        return Code::from(Code::DEFAULT);
+        if ($locale !== null) {
+            return $locale;
+        }
+
+        $builtIn = PageLocale::builtIntoWordPress()->locale();
+        $this->failureReports->reportOnce(
+            $functionName,
+            Failure::WordPressGaveNoLocale,
+            $name,
+            $builtIn->identifier(),
+        );
+
+        return $builtIn;
     }
 
     /**
      * the names of the locales that WordPress may switch to:
-     * the one it is written in, which needs no language pack,
+     * the one that is built into it
      * and those of the installed language packs
      *
      * @return list<string>
@@ -109,8 +144,15 @@ final readonly class WordPressCoreTranslations implements CoreTranslations
     private static function installedNames(): array
     {
         return [
-            Code::DEFAULT,
+            self::builtInName(),
             ...array_values(get_available_languages()),
         ];
+    }
+
+    private static function builtInName(): string
+    {
+        return PageLocale::builtIntoWordPress()
+            ->locale()
+            ->identifier(IdentifierStandard::WordPress);
     }
 }

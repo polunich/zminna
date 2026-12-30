@@ -152,23 +152,44 @@ final class WordPressFailureReportsTest extends WordPressTestCase
         ];
         yield 'numbers and dates fell back' => [
             Failure::NumbersAndDatesFellBack,
-            ['<b>arg</b>', '<b>en_US</b>'],
+            ['<b>arg</b>', '<b>en-US</b>'],
             'numbers, dates and times in the locale &lt;b&gt;arg&lt;/b&gt;'
-                . ' show as in the locale &lt;b&gt;en_US&lt;/b&gt;, since'
+                . ' show as in the locale &lt;b&gt;en-US&lt;/b&gt;, since'
                 . ' WordPress did not load &lt;b&gt;arg&lt;/b&gt; for the'
-                . ' request and the data of ICU of the extension'
-                . ' intl do not hold it. a version of ICU that holds the'
-                . ' locale shows them in the locale, and so does a translation'
-                . ' of WordPress in it where determine_locale() gives the'
-                . ' locale.',
+                . ' request and '
+                . self::textByIntl(
+                    loaded: 'the data of ICU of the extension'
+                        . ' intl do not hold it. a version of ICU that holds'
+                        . ' the locale shows them in the locale, and so does a'
+                        . ' translation of WordPress in it where'
+                        . ' determine_locale() gives the locale.',
+                    missing: 'the extension intl, which holds the data of'
+                        . ' locales, is not loaded. load the extension intl.',
+                ),
+        ];
+        yield 'numbering system fell back' => [
+            Failure::NumberingSystemFellBack,
+            ['<b>ja-u-nu-jpan</b>', '<b>ja</b>'],
+            'the keyword nu of the locale &lt;b&gt;ja-u-nu-jpan&lt;/b&gt;'
+                . ' names a numbering system that has no digits, such as'
+                . ' Roman numerals, or that the extension intl does not know,'
+                . ' so numbers and money show as in the locale'
+                . ' &lt;b&gt;ja&lt;/b&gt;; dates do too where intl does not'
+                . ' know the system. name a numbering system with digits,'
+                . ' such as latn.',
         ];
         yield 'money fell back' => [
             Failure::MoneyFellBack,
             ['<b>arg</b>'],
             'money in the locale &lt;b&gt;arg&lt;/b&gt; shows as the number'
-                . ' and the code of its currency, since the data of ICU of the'
-                . ' extension intl do not hold the locale. a version of ICU'
-                . ' that holds the locale shows the currency symbol.',
+                . ' and the code of its currency, since '
+                . self::textByIntl(
+                    loaded: 'the data of ICU of the extension intl do not hold'
+                        . ' the locale. a version of ICU that holds the locale'
+                        . ' shows the currency symbol.',
+                    missing: 'the extension intl, which holds the currency'
+                        . ' symbols, is not loaded. load the extension intl.',
+                ),
         ];
     }
 
@@ -222,6 +243,7 @@ final class WordPressFailureReportsTest extends WordPressTestCase
             [
                 Failure::TranslationsUnread,
                 Failure::NumbersAndDatesFellBack,
+                Failure::NumberingSystemFellBack,
                 Failure::MoneyFellBack,
             ],
             array_values(array_filter(
@@ -269,9 +291,9 @@ final class WordPressFailureReportsTest extends WordPressTestCase
             static function () use ($failureReports): void {
                 $numbers = Failure::NumbersAndDatesFellBack;
                 $money = Failure::MoneyFellBack;
-                $failureReports->reportOnce('first', $numbers, 'arg', 'en_US');
-                $failureReports->reportOnce('second', $numbers, 'arg', 'en_US');
-                $failureReports->reportOnce('third', $numbers, 'azb', 'en_US');
+                $failureReports->reportOnce('first', $numbers, 'arg', 'en-US');
+                $failureReports->reportOnce('second', $numbers, 'arg', 'en-US');
+                $failureReports->reportOnce('third', $numbers, 'azb', 'en-US');
                 $failureReports->reportOnce('fourth', $money, 'arg');
                 $failureReports->reportOnce('fifth', $money, 'arg');
             },
@@ -313,5 +335,10 @@ final class WordPressFailureReportsTest extends WordPressTestCase
             self::TRANSLATION_PREFIX . $message,
             $reports->calls[0][1] ?? null,
         );
+    }
+
+    private static function textByIntl(string $loaded, string $missing): string
+    {
+        return extension_loaded('intl') ? $loaded : $missing;
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Source\Infrastructure\ObjectSource;
 
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslations;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Source\Application\Describable;
 use Polunich\Zminna\Source\Application\Report\Failure;
@@ -102,7 +102,7 @@ final readonly class ObjectSource implements Source, Describable
 
     public function results(Lookup $lookup): array
     {
-        $locale = Code::from($lookup->locale()->code());
+        $locale = $lookup->pageLocale()->locale();
         $targets = array_map($this->target(...), $lookup->argumentSets());
         $ids = [];
 
@@ -140,7 +140,7 @@ final readonly class ObjectSource implements Source, Describable
      *
      * @return array<int, int>
      */
-    private function translatedIds(Code $locale, array $ids): array
+    private function translatedIds(Locale $locale, array $ids): array
     {
         try {
             return $this->objectTranslations
@@ -165,7 +165,7 @@ final readonly class ObjectSource implements Source, Describable
      *
      * @return array<int, O>
      */
-    private function objects(Code $locale, array $ids): array
+    private function objects(Locale $locale, array $ids): array
     {
         if ($ids === []) {
             return [];
@@ -251,7 +251,7 @@ final readonly class ObjectSource implements Source, Describable
         array $translatedIds,
         array $objects,
         array $publicIds,
-        Code $locale,
+        Locale $locale,
     ): Result {
         $id = $target['id'];
         $translatedId = $id === null ? null : ($translatedIds[$id] ?? null);
@@ -291,7 +291,7 @@ final readonly class ObjectSource implements Source, Describable
         array $target,
         array $objects,
         array $publicIds,
-        Code $locale,
+        Locale $locale,
     ): Result {
         $id = $target['id'];
         $object = $id === null ? null : ($objects[$id] ?? null);

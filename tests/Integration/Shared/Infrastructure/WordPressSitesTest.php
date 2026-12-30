@@ -31,6 +31,26 @@ final class WordPressSitesTest extends WordPressTestCase
     }
 
     #[Test]
+    public function givesTheIdOfTheSiteThatServesTheRequest(): void
+    {
+        self::assertSame(
+            get_current_blog_id(),
+            (new WordPressSites())->servingId(),
+        );
+    }
+
+    #[Test]
+    public function givesTheIdOfTheSiteThatServesTheRequestAfterASwitch(
+    ): void {
+        self::skipWithoutNetwork();
+        $servingId = get_current_blog_id();
+
+        switch_to_blog(self::factory()->blog->create());
+
+        self::assertSame($servingId, (new WordPressSites())->servingId());
+    }
+
+    #[Test]
     public function tellsThatTheCurrentSiteExists(): void
     {
         self::assertTrue(

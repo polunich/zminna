@@ -6,7 +6,8 @@ namespace Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo;
 
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChange;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChangeListener;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\IdentifierStandard;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 use Polunich\Zminna\Shared\Application\HookCallbacks;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
@@ -121,7 +122,7 @@ final readonly class PostGroups
      *
      * @param list<int> $ids
      *
-     * @return array<int, array<string, int>> as
+     * @return array<int, array<int, Locale>> as
      *         `ObjectTranslationPlugin::translations()` gives them
      *
      * @throws ObjectReadException
@@ -134,16 +135,14 @@ final readonly class PostGroups
             $translations = [];
 
             foreach ($originals as $id => $original) {
-                $code = $this->localeCode($id);
+                $locale = $this->locale($id);
 
-                if ($code !== null) {
-                    $translations[$id] = [
-                        ...$this->idsByLocale(
-                            $memberIds[$original],
-                            get_post_type($id),
-                        ),
-                        $code => $id,
-                    ];
+                if ($locale !== null) {
+                    // a post that Bogo passes over is still in its own group
+                    $translations[$id] = $this->localesById(
+                        $memberIds[$original],
+                        get_post_type($id),
+                    ) + [$id => $locale];
                 }
             }
 
@@ -325,45 +324,47 @@ final readonly class PostGroups
     }
 
     /**
-     * the first of the posts in each locale, by the code of the locale.
+     * the locale of each of the posts, by its ID, in their order.
      * like Bogo, it passes over a post of another type
      * and one of a status that a search leaves out, such as `trash`
      *
      * @param list<int> $ids
      *
-     * @return array<string, int>
+     * @return array<int, Locale>
      */
-    private function idsByLocale(array $ids, string|false $postType): array
+    private function localesById(array $ids, string|false $postType): array
     {
         $hiddenStatuses = get_post_stati(['exclude_from_search' => true]);
-        $idsByLocale = [];
+        $locales = [];
 
         foreach ($ids as $id) {
-            $code = $this->localeCode($id);
+            $locale = $this->locale($id);
 
             if (
-                $code !== null
+                $locale !== null
                 && get_post_type($id) === $postType
                 && !in_array(get_post_status($id), $hiddenStatuses, true)
             ) {
-                $idsByLocale[$code] ??= $id;
+                $locales[$id] = $locale;
             }
         }
 
-        return $idsByLocale;
+        return $locales;
     }
 
     /**
-     * the code of the locale of the post, or null for a locale
-     * that Bogo does not show the site in
+     * the locale of the post,
+     * or null for one that Bogo does not show the site in
      */
-    private function localeCode(int $id): ?string
+    private function locale(int $id): ?Locale
     {
         $name = $this->functions->call('bogo_get_post_locale', $id);
         $isAvailable = $this->functions
             ->call('bogo_is_available_locale', $name) === true;
 
-        return $isAvailable ? Code::tryFrom($name)?->text() : null;
+        return $isAvailable
+            ? Locale::tryFromIdentifier($name, IdentifierStandard::WordPress)
+            : null;
     }
 
     /**

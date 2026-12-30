@@ -76,7 +76,7 @@ final class IcuDates
      * the other letters of the date format of PHP whose text is a number
      * of the day, the week, the month, the year or the time.
      * `DateTimeInterface::format()` writes it,
-     * and it takes the digits of the locale, as the fields of ICU do.
+     * and it takes the numbering system of the locale, as the fields of ICU do.
      * `y` is among them: its field of ICU counts a year before the year 1
      * in the era before it, where PHP counts on through zero
      */
@@ -100,7 +100,16 @@ final class IcuDates
      */
     private const GREGORIAN_CHANGE = -(2.0 ** 63);
 
-    public function __construct(private readonly IcuNumbers $numbers) {}
+    /**
+     * the key of the calendar among the keywords of a locale
+     */
+    private const CALENDAR_KEY = 'ca';
+
+    private const GREGORIAN_CALENDAR = 'gregory';
+
+    public function __construct(
+        private readonly IcuNumberingSystems $numberingSystems,
+    ) {}
 
     /**
      * the date in the locale, in the time zone,
@@ -132,9 +141,11 @@ final class IcuDates
             ],
         };
 
+        $dateLocale = $this->numberingSystems->dateLocale($locale);
+
         return self::fieldText(
-            $locale,
-            self::dateFormatter($locale, $dateStyle, $timeStyle),
+            $dateLocale,
+            self::dateFormatter($dateLocale, $dateStyle, $timeStyle),
             null,
             self::zoned($date, $timezone),
         );
@@ -146,7 +157,7 @@ final class IcuDates
      * as `wp_date()` counts it:
      * the text of each letter of the pattern, one after another.
      * a letter of a name takes the name of the locale,
-     * and a letter of a number takes its digits;
+     * and a letter of a number takes its numbering system;
      * the English suffix of a day, the time zone and a whole date
      * are the same in every locale;
      * any other character stays, as does a letter after a backslash
@@ -162,9 +173,10 @@ final class IcuDates
         string $pattern,
     ): string {
         $zoned = self::zoned($date, $timezone);
+        $dateLocale = $this->numberingSystems->dateLocale($locale);
         // each letter sets a pattern of its own in place of the styles
         $formatter = self::dateFormatter(
-            $locale,
+            $dateLocale,
             \IntlDateFormatter::NONE,
             \IntlDateFormatter::NONE,
         );
@@ -183,14 +195,14 @@ final class IcuDates
                 && self::isBesideADay($letters, $place)
             ) {
                 $text .= self::fieldText(
-                    $locale,
+                    $dateLocale,
                     $formatter,
                     $monthOfADay,
                     $zoned,
                 );
             } else {
                 $text .= $this->letterText(
-                    $locale,
+                    $dateLocale,
                     $formatter,
                     $letter,
                     $zoned,
@@ -258,7 +270,8 @@ final class IcuDates
         }
 
         if (str_contains(self::NUMBER_LETTERS, $letter)) {
-            return $this->numbers->digitsText($locale, $date->format($letter));
+            return $this->numberingSystems
+                ->numbersText($locale, $date->format($letter));
         }
 
         if (str_contains(self::INVARIANT_LETTERS, $letter)) {
@@ -292,10 +305,12 @@ final class IcuDates
             ? $formatter->format(self::wallClock($date))
             : false;
 
+        // intl declares `false` for a failure of ICU,
+        // though ICU fails on none of the fields and the dates given here
         if (!is_string($text)) {
             throw new \RuntimeException(sprintf(
                 'intl formats no date in the locale %s: %s.',
-                json_encode($locale->code(), MessageValue::FLAGS),
+                json_encode($locale->identifier(), MessageValue::FLAGS),
                 json_encode($formatter->getErrorMessage(), MessageValue::FLAGS),
             ));
         }
@@ -319,9 +334,11 @@ final class IcuDates
         int $dateStyle,
         int $timeStyle,
     ): \IntlDateFormatter {
-        $gregorianLocale = $locale->code() . '@calendar=gregorian';
+        $gregorianLocale = $locale
+            ->withUnicodeKeyword(self::CALENDAR_KEY, self::GREGORIAN_CALENDAR)
+            ->identifier();
         $utc = new \DateTimeZone('UTC');
-        $calendar = new \IntlGregorianCalendar($utc, $gregorianLocale);
+        $calendar = new \IntlGregorianCalendar($utc);
         $calendar->setGregorianChange(self::GREGORIAN_CHANGE);
 
         return new \IntlDateFormatter(
@@ -374,7 +391,7 @@ final class IcuDates
 
             throw new \RuntimeException(sprintf(
                 'intl cannot change the case of the half of the day (AM or PM) in the locale %s: %s.',
-                json_encode($locale->code(), MessageValue::FLAGS),
+                json_encode($locale->identifier(), MessageValue::FLAGS),
                 json_encode($error, MessageValue::FLAGS),
             ));
         }

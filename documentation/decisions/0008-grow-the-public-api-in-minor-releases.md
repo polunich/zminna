@@ -23,11 +23,11 @@ the public API grows through parameter objects and optional interfaces.
   it is escaped for.
 * `ArgumentSet`, `Lookup`, `Context`, `Result`, `Registry`, `Decimal`, `Money`, `Formatting`,
   `Description`, `Parameter`, `Choice`, `ParameterSet`, `Search`, `RegisteredSource`,
-  `RegisteredFormatter`, `Tag`, `Finding`, `DisplayFilter`, `RouteTexts`, `Locale` and `SiteLocale`
-  are final. a later release may add methods and named constructors to them, and parameters with a
-  default value to their methods.
-* `Reason`, `RoundingMode`, `TextKind`, `Defect`, `FindingKind`, `KeptReason` and
-  `PositionEncoding` may gain cases, so code that matches one has a `default` arm
+  `RegisteredFormatter`, `Tag`, `Finding`, `DisplayFilter`, `RouteTexts`, `Locale`, `PageLocale`
+  and `SiteLocale` are final. a later release may add methods and named constructors to them, and
+  parameters with a default value to their methods.
+* `Reason`, `RoundingMode`, `TextKind`, `Defect`, `FindingKind`, `KeptReason`, `PositionEncoding`
+  and `IdentifierStandard` may gain cases, so code that matches one has a `default` arm
   ([0016](0016-find-the-tags-of-a-text-for-an-editor.md)).
 * `Zminna`, which no other code implements, may gain methods and parameters with a default value
   ([0013](0013-offer-the-operations-of-zminna-through-a-service.md)).

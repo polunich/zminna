@@ -7,6 +7,7 @@ namespace Polunich\Zminna\Tests\Integration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\CompositionRoot;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Replacement\Domain\Finding\Finding;
 use Polunich\Zminna\Replacement\Domain\Finding\FindingKind;
@@ -473,7 +474,7 @@ final class FacadeTest extends WordPressTestCase
      * the locale of the request comes back
      */
     #[Test]
-    public function checksATagInTheLocaleOfTheCode(): void
+    public function checksATagInTheLocaleThatATextNames(): void
     {
         $tag = '((zminna source=' . InMemorySource::NAME
             . ' key=quantity format=number format_decimals=2 /))';
@@ -492,12 +493,23 @@ final class FacadeTest extends WordPressTestCase
     }
 
     /**
-     * a locale, as the list of the locales of the site gives it,
-     * names the locale of a preview as its code does
+     * @return iterable<string, array{SiteLocale|Locale}>
      */
-    #[Test]
-    public function checksATagInALocaleWithTheRequestData(): void
+    public static function localesOfAPreview(): iterable
     {
+        $locale = Locale::fromIdentifier('de-DE');
+
+        yield 'locale of the site' => [
+            new SiteLocale($locale, isTranslatedByWordPress: true),
+        ];
+        yield 'locale alone' => [$locale];
+    }
+
+    #[Test]
+    #[DataProvider('localesOfAPreview')]
+    public function checksATagInALocaleWithTheRequestData(
+        SiteLocale|Locale $locale,
+    ): void {
         add_action(
             'zminna_register',
             static function (Registry $registry): void {
@@ -506,11 +518,44 @@ final class FacadeTest extends WordPressTestCase
         );
 
         self::assertEquals(
-            Result::withValue('available de_DE'),
+            Result::withValue('available de-DE'),
             zminna()->tagPreview(
                 ContextSource::TAG,
-                new SiteLocale('de_DE', isTranslatedByWordPress: true),
+                $locale,
                 ['status' => 'available'],
+            ),
+        );
+    }
+
+    /**
+     * the name that WordPress has for a locale leaves its extension out
+     */
+    #[Test]
+    public function checksATagInALocaleWithAnExtensionByItsNameInWordPress(
+    ): void {
+        add_action(
+            'zminna_register',
+            static function (Registry $registry): void {
+                $registry->registerSource(new ContextSource());
+            },
+        );
+        add_filter(
+            'zminna_locales',
+            static fn(array $locales): array => [
+                ...$locales,
+                new SiteLocale(
+                    Locale::fromIdentifier('fr-FR-u-nu-latn'),
+                    isTranslatedByWordPress: false,
+                ),
+            ],
+        );
+
+        self::assertEquals(
+            Result::withValue('sold fr-FR-u-nu-latn'),
+            zminna()->tagPreview(
+                ContextSource::TAG,
+                'fr_FR',
+                ['status' => 'sold'],
             ),
         );
     }
@@ -694,11 +739,55 @@ final class FacadeTest extends WordPressTestCase
 
         self::assertEquals(
             [
-                new SiteLocale('en_US', isTranslatedByWordPress: true),
-                new SiteLocale('uk', isTranslatedByWordPress: true),
-                new SiteLocale('de_DE', isTranslatedByWordPress: false),
+                new SiteLocale(
+                    Locale::fromIdentifier('en-US'),
+                    isTranslatedByWordPress: true,
+                ),
+                new SiteLocale(
+                    Locale::fromIdentifier('uk'),
+                    isTranslatedByWordPress: true,
+                ),
+                new SiteLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isTranslatedByWordPress: false,
+                ),
             ],
             zminna()->locales(),
+        );
+    }
+
+    /**
+     * the list of a site starts with the locale that its settings name
+     */
+    #[Test]
+    public function listsTheLocalesOfTheCurrentSiteOfANetwork(): void
+    {
+        self::skipWithoutNetwork();
+        add_filter('get_available_languages', static fn(): array => ['de_DE']);
+        $siteId = self::factory()->blog->create();
+        update_blog_option($siteId, 'WPLANG', 'de_DE');
+
+        $ofTheServingSite = zminna()->locales();
+        switch_to_blog($siteId);
+        $ofTheOtherSite = zminna()->locales();
+        restore_current_blog();
+
+        self::assertEquals(
+            [
+                new SiteLocale(
+                    Locale::fromIdentifier('en-US'),
+                    isTranslatedByWordPress: true,
+                ),
+                new SiteLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isTranslatedByWordPress: true,
+                ),
+            ],
+            $ofTheServingSite,
+        );
+        self::assertEquals(
+            array_reverse($ofTheServingSite),
+            $ofTheOtherSite,
         );
     }
 
@@ -819,11 +908,6 @@ final class FacadeTest extends WordPressTestCase
         self::assertSame([], $this->source->lookups);
     }
 
-    /**
-     * installs the core translation `uk`,
-     * and adds a locale that WordPress does not translate
-     * through the filter `zminna_locales`
-     */
     private static function addLocales(): void
     {
         add_filter('get_available_languages', static fn(): array => ['uk']);
@@ -831,7 +915,10 @@ final class FacadeTest extends WordPressTestCase
             'zminna_locales',
             static fn(array $locales): array => [
                 ...$locales,
-                new SiteLocale('de_DE', isTranslatedByWordPress: false),
+                new SiteLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isTranslatedByWordPress: false,
+                ),
             ],
         );
     }

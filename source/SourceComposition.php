@@ -41,6 +41,7 @@ use Polunich\Zminna\Source\Infrastructure\Formatting\DateTimeFormatter;
 use Polunich\Zminna\Source\Infrastructure\Formatting\DecimalFormatter;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuDates;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuLocales;
+use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumberingSystems;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumbers;
 use Polunich\Zminna\Source\Infrastructure\Formatting\WordPressNumbers;
 use Polunich\Zminna\Source\Infrastructure\Object\Comments;
@@ -163,7 +164,7 @@ final readonly class SourceComposition
                 $this->wrongUseReports,
             ),
             $formatResult,
-            $localeComposition->pageLocale,
+            $localeComposition->determinePageLocale,
             $localeComposition->translationPlugins,
             $sites,
             $this->failureReports,
@@ -291,8 +292,10 @@ final readonly class SourceComposition
         WordPressFailureReports $failureReports,
     ): array {
         $icuLocales = new IcuLocales();
-        $icuNumbers = new IcuNumbers();
-        $icuDates = new IcuDates($icuNumbers);
+        // one for all, so that the digits of a locale are read once
+        $icuNumberingSystems = new IcuNumberingSystems($failureReports);
+        $icuNumbers = new IcuNumbers($icuNumberingSystems);
+        $icuDates = new IcuDates($icuNumberingSystems);
         $wordPressNumbers
             = new WordPressNumbers($icuLocales, $icuNumbers, $coreLocale);
         $decimalFormatter = new DecimalFormatter(

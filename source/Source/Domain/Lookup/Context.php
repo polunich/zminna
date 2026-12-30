@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Domain\Lookup;
 
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Domain\MessageValue;
 
 /**
@@ -19,7 +19,7 @@ final readonly class Context
     /**
      * @api
      *
-     * @param Locale $locale the locale that the page is shown in,
+     * @param PageLocale $pageLocale the locale that the page is shown in,
      *        with whether WordPress loaded it for the request
      * @param array<string, scalar> $requestData the request data
      *        under their keys
@@ -28,7 +28,7 @@ final readonly class Context
      *         are not scalars under string keys
      */
     public function __construct(
-        private Locale $locale,
+        private PageLocale $pageLocale,
         private array $requestData = [],
     ) {
         foreach ($requestData as $key => $value) {
@@ -47,9 +47,9 @@ final readonly class Context
      * the locale that the page is shown in,
      * with whether WordPress loaded it for the request
      */
-    public function locale(): Locale
+    public function pageLocale(): PageLocale
     {
-        return $this->locale;
+        return $this->pageLocale;
     }
 
     /**

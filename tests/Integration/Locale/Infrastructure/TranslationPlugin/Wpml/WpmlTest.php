@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlu
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Wpml\Wpml;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Shared\Domain\ObjectType;
@@ -14,6 +14,7 @@ use Polunich\Zminna\Shared\Presentation\Hook\GuardedHookCallbacks;
 use Polunich\Zminna\Tests\Integration\ActionSpy;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlugin\LocaleRows;
+use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlugin\TranslationRows;
 use Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation\TranslationChangeListenerSpy;
 
 final class WpmlTest extends WordPressTestCase
@@ -37,7 +38,10 @@ final class WpmlTest extends WordPressTestCase
     {
         $arguments = self::answer('de', self::languages());
 
-        self::assertSame('de_DE', self::wpml()->pageLocaleCode()?->text());
+        self::assertSame(
+            'de-DE',
+            self::wpml()->pageLocale()?->identifier(),
+        );
         self::assertSame([[['skip_missing' => 0]]], $arguments->calls);
     }
 
@@ -68,7 +72,7 @@ final class WpmlTest extends WordPressTestCase
     ): void {
         self::answer($current, $languages);
 
-        self::assertNull(self::wpml()->pageLocaleCode());
+        self::assertNull(self::wpml()->pageLocale());
     }
 
     #[Test]
@@ -77,7 +81,7 @@ final class WpmlTest extends WordPressTestCase
         self::answer('de', self::languages());
 
         self::assertSame(
-            [['en_US', true], ['de_DE', true]],
+            [['en-US', true], ['de-DE', true]],
             LocaleRows::of(self::wpml()->locales()),
         );
     }
@@ -85,7 +89,7 @@ final class WpmlTest extends WordPressTestCase
     #[Test]
     public function givesNoLocalesWithoutAList(): void
     {
-        self::answer('de', null);
+        self::answer('de', false);
 
         self::assertNull(self::wpml()->locales());
     }
@@ -94,7 +98,7 @@ final class WpmlTest extends WordPressTestCase
      * a language without a translation has an element without an ID
      */
     #[Test]
-    public function givesTheTranslationsOfAPostByTheirLocale(): void
+    public function givesTheTranslationsOfAPostWithTheirLocales(): void
     {
         self::answer('en-us', self::languages());
         [$id, $germanId, $otherId] = self::factory()->post->create_many(3);
@@ -110,20 +114,18 @@ final class WpmlTest extends WordPressTestCase
 
         self::assertSame(
             [
-                $id => ['en_US' => $id, 'de_DE' => $germanId],
-                $otherId => ['en_US' => $otherId],
+                $id => [$id => 'en-US', $germanId => 'de-DE'],
+                $otherId => [$otherId => 'en-US'],
             ],
-            self::wpml()
-                ->translations(ObjectType::Post, [$id, $otherId, 98]),
+            TranslationRows::of(
+                self::wpml()
+                    ->translations(ObjectType::Post, [$id, $otherId, 98]),
+            ),
         );
     }
 
-    /**
-     * the element of a term is its `term_taxonomy_id`,
-     * and WPML names the term of each translation apart
-     */
     #[Test]
-    public function givesTheTranslationsOfATermByTheirLocale(): void
+    public function givesTheTranslationsOfATermWithTheirLocales(): void
     {
         self::answer('en-us', self::languages());
         [$term, $germanTerm] = self::createTermsWithOtherElementIds();
@@ -131,11 +133,15 @@ final class WpmlTest extends WordPressTestCase
 
         self::assertSame(
             [$germanTerm->term_id => [
-                'en_US' => $term->term_id,
-                'de_DE' => $germanTerm->term_id,
+                $term->term_id => 'en-US',
+                $germanTerm->term_id => 'de-DE',
             ]],
-            self::wpml()
-                ->translations(ObjectType::Term, [$germanTerm->term_id, 98]),
+            TranslationRows::of(
+                self::wpml()->translations(
+                    ObjectType::Term,
+                    [$germanTerm->term_id, 98],
+                ),
+            ),
         );
     }
 
@@ -710,14 +716,15 @@ final class WpmlTest extends WordPressTestCase
         $wpml = self::wpml();
 
         self::assertTrue(
-            $wpml->readIn(Code::from('de_DE'), ObjectType::Term, $isDisabled),
+            $wpml->readIn(
+                Locale::fromIdentifier('de-DE'),
+                ObjectType::Term,
+                $isDisabled,
+            ),
         );
         self::assertFalse($isDisabled());
     }
 
-    /**
-     * WPML gives the term of the locale of the request for the other ones
-     */
     #[Test]
     public function givesTheTranslationsOfATermThatWpmlWouldReplace(): void
     {
@@ -733,8 +740,10 @@ final class WpmlTest extends WordPressTestCase
         );
 
         self::assertSame(
-            [$term->term_id => ['en_US' => $term->term_id]],
-            self::wpml()->translations(ObjectType::Term, [$term->term_id]),
+            [$term->term_id => [$term->term_id => 'en-US']],
+            TranslationRows::of(
+                self::wpml()->translations(ObjectType::Term, [$term->term_id]),
+            ),
         );
     }
 

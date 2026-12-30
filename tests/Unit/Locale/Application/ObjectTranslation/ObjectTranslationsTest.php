@@ -14,7 +14,7 @@ use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChange;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChangeListener;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Tests\Extensions;
 use Polunich\Zminna\Tests\Unit\Locale\Application\TranslationPlugin\TranslationPluginSpy;
@@ -23,20 +23,24 @@ use Polunich\Zminna\Tests\Unit\Shared\Application\ExtensionCallStack;
 final class ObjectTranslationsTest extends TestCase
 {
     /**
-     * 5 has a german translation, 6 is the german one of its group,
-     * 7 has none in german, and 8 has no translation at all
+     * 5 has a German translation, 6 is the German one of its group,
+     * 7 has none in German, and 8 has no translation at all
      */
     #[Test]
     public function namesTheTranslationOfEachObjectThatHasAnotherOneInTheLocale(): void
     {
         $plugin = new ObjectTranslationPluginSpy([
-            ['en_US' => 5, 'de_DE' => 50],
-            ['en_US' => 60, 'de_DE' => 6],
-            ['en_US' => 7, 'uk' => 70],
+            [5 => 'en-US', 50 => 'de-DE'],
+            [60 => 'en-US', 6 => 'de-DE'],
+            [7 => 'en-US', 70 => 'uk'],
         ]);
 
         $ids = self::translations($plugin)
-            ->idsIn(Code::from('de_DE'), ObjectType::Post, [5, 6, 7, 8]);
+            ->idsIn(
+                Locale::fromIdentifier('de-DE'),
+                ObjectType::Post,
+                [5, 6, 7, 8],
+            );
 
         self::assertSame([5 => 50], $ids);
         self::assertSame(
@@ -46,10 +50,49 @@ final class ObjectTranslationsTest extends TestCase
     }
 
     #[Test]
+    public function namesTheTranslationThatServesALocaleWithAnExtension(): void
+    {
+        $plugin = new ObjectTranslationPluginSpy([
+            [5 => 'en-US', 50 => 'de-DE'],
+            [60 => 'en-US', 6 => 'de-DE'],
+        ]);
+
+        self::assertSame(
+            [5 => 50],
+            self::translations($plugin)->idsIn(
+                Locale::fromIdentifier('de-DE-u-nu-latn'),
+                ObjectType::Post,
+                [5, 6],
+            ),
+        );
+    }
+
+    /**
+     * a plugin may show a site in two languages of one locale,
+     * or keep an earlier translation beside a later one
+     */
+    #[Test]
+    public function namesTheFirstOfSeveralTranslationsAndNoneOfAnObjectInTheLocale(): void
+    {
+        $plugin = new ObjectTranslationPluginSpy([
+            [5 => 'en-US', 50 => 'de-DE', 51 => 'de-DE'],
+        ]);
+
+        self::assertSame(
+            [5 => 50],
+            self::translations($plugin)->idsIn(
+                Locale::fromIdentifier('de-DE'),
+                ObjectType::Post,
+                [5, 51],
+            ),
+        );
+    }
+
+    #[Test]
     public function namesTheGroupOfEachObjectWithItselfFirst(): void
     {
         $plugin = new ObjectTranslationPluginSpy([
-            ['en_US' => 5, 'de_DE' => 50, 'uk' => 500],
+            [5 => 'en-US', 50 => 'de-DE', 500 => 'uk'],
         ]);
 
         self::assertSame(
@@ -68,7 +111,11 @@ final class ObjectTranslationsTest extends TestCase
         self::assertSame([], $translations->groupMemberIds(ObjectType::Post, []));
         self::assertSame(
             [],
-            $translations->idsIn(Code::from('uk'), ObjectType::Post, []),
+            $translations->idsIn(
+                Locale::fromIdentifier('uk'),
+                ObjectType::Post,
+                [],
+            ),
         );
         self::assertSame([], $plugin->calls);
     }
@@ -84,29 +131,33 @@ final class ObjectTranslationsTest extends TestCase
         );
         self::assertSame(
             [],
-            $translations->idsIn(Code::from('uk'), ObjectType::Post, [5]),
+            $translations->idsIn(
+                Locale::fromIdentifier('uk'),
+                ObjectType::Post,
+                [5],
+            ),
         );
     }
 
     #[Test]
     public function readsAnObjectInTheLocaleThatThePluginTranslatesTo(): void
     {
-        $plugin = new ObjectReadTranslationPluginFake('en_US');
+        $plugin = new ObjectReadTranslationPluginFake('en-US');
 
         $read = self::translations($plugin)->readIn(
-            Code::from('de_DE'),
+            Locale::fromIdentifier('de-DE'),
             ObjectType::Term,
             static fn(): array => [$plugin->locale, $plugin->type],
         );
 
-        self::assertSame(['de_DE', ObjectType::Term], $read);
+        self::assertSame(['de-DE', ObjectType::Term], $read);
     }
 
     #[Test]
     public function readsAnObjectAsItIsWhereThePluginDoesNotTranslateIt(): void
     {
         $read = self::translations(new TranslationPluginSpy())->readIn(
-            Code::from('de_DE'),
+            Locale::fromIdentifier('de-DE'),
             ObjectType::Term,
             static fn(): string => 'mug',
         );
@@ -216,7 +267,7 @@ final class ObjectTranslationsTest extends TestCase
                 return true;
             }
 
-            public function pageLocaleCode(): ?Code
+            public function pageLocale(): ?Locale
             {
                 return null;
             }
@@ -249,7 +300,7 @@ final class ObjectTranslationsTest extends TestCase
             }
 
             public function readIn(
-                Code $locale,
+                Locale $locale,
                 ObjectType $type,
                 \Closure $read,
             ): mixed {
@@ -262,7 +313,7 @@ final class ObjectTranslationsTest extends TestCase
 
         $translations->groupMemberIds(ObjectType::Post, [5]);
         $translations->readIn(
-            Code::from('uk'),
+            Locale::fromIdentifier('uk'),
             ObjectType::Post,
             static fn(): string => 'a',
         );

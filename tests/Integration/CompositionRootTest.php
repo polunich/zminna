@@ -382,31 +382,33 @@ final class CompositionRootTest extends WordPressTestCase
     {
         $plugins = require __DIR__ . '/translation-plugins.php';
         self::assertIsArray($plugins);
-        $codes = [];
+        add_filter('get_available_languages', static fn(): array => ['uk']);
+        $identifiers = [];
 
         foreach (array_reverse($plugins) as $name => $activate) {
             self::assertIsCallable($activate);
             $activate();
             (new CompositionRoot())->compose();
-            $codes[$name] = array_map(
-                static fn(SiteLocale $locale): string => $locale->code(),
+            $identifiers[$name] = array_map(
+                static fn(SiteLocale $siteLocale): string
+                    => $siteLocale->locale()->identifier(),
                 CompositionRoot::zminna()->locales(),
             );
         }
 
         self::assertSame(
             [
-                'WPML' => ['da_DK'],
-                // it names none, so WordPress names its own
-                'GTranslate' => ['en_US', ...get_available_languages()],
-                'Weglot' => ['en_US', 'is'],
+                'WPML' => ['da-DK'],
+                // GTranslate lists no locales, so those of WordPress stand
+                'GTranslate' => ['en-US', 'uk'],
+                'Weglot' => ['en-US', 'is'],
                 'WPGlobus' => ['el'],
                 'WP Multilang' => ['fi'],
-                'Bogo' => ['bg_BG'],
-                'TranslatePress' => ['tr_TR'],
-                'Polylang' => ['pl_PL'],
+                'Bogo' => ['bg-BG'],
+                'TranslatePress' => ['tr-TR'],
+                'Polylang' => ['pl-PL'],
             ],
-            $codes,
+            $identifiers,
         );
         self::assertSame(
             ['Vary' => 'X-GT-Lang'],

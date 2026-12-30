@@ -70,14 +70,14 @@ final class ObjectAnnouncerTest extends AnnouncementTestCase
     }
 
     /**
-     * a tag that names one of them may show the other one
+     * a tag that names one object of a translation group may show another
      */
     #[Test]
     public function announcesTheObjectsThatTranslateAChangedOneEachOnce(): void
     {
         $announcements = self::announcements();
         $plugin = new ObjectTranslationPluginSpy([
-            ['en_US' => 5, 'de_DE' => 50, 'uk' => 500],
+            [5 => 'en-US', 50 => 'de-DE', 500 => 'uk'],
         ]);
 
         self::objectAnnouncer($plugin)
@@ -94,7 +94,7 @@ final class ObjectAnnouncerTest extends AnnouncementTestCase
     {
         $announcements = self::announcements();
         $plugin = new ObjectTranslationPluginSpy(array_map(
-            static fn(int $id): array => ['en_US' => $id, 'uk' => $id + 500],
+            static fn(int $id): array => [$id => 'en-US', $id + 500 => 'uk'],
             range(1, 500),
         ));
 
@@ -109,7 +109,7 @@ final class ObjectAnnouncerTest extends AnnouncementTestCase
     {
         $announcements = self::announcements();
         $plugin = new ObjectTranslationPluginSpy(array_map(
-            static fn(int $id): array => ['en_US' => $id, 'uk' => $id + 5000],
+            static fn(int $id): array => [$id => 'en-US', $id + 5000 => 'uk'],
             range(1, 1000),
         ));
 
@@ -127,7 +127,7 @@ final class ObjectAnnouncerTest extends AnnouncementTestCase
     {
         $announcements = self::announcements();
         $plugin = new ObjectTranslationPluginSpy([
-            ['en_US' => 5, 'de_DE' => 50],
+            [5 => 'en-US', 50 => 'de-DE'],
         ]);
 
         self::objectAnnouncer($plugin)->announceMeta(

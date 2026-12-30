@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Application\PageLocale;
+use Polunich\Zminna\Locale\Application\DeterminePageLocale;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Source\Application\Editor\ListSources;
@@ -252,17 +252,19 @@ final class ListSourcesTest extends TestCase
                 $this->failureReports,
                 new PlaceholderReplacerFake(),
             ),
-            new PageLocale(
+            new DeterminePageLocale(
                 new Plugins([], Extensions::calls()),
                 new SiteLocales(
                     new Plugins([], Extensions::calls()),
                     $this->coreTranslations,
                     $this->localeHooks,
                     $this->localeWrongUseReports,
+                    new SitesStub(),
                 ),
                 new CoreLocale($this->coreTranslations),
                 $this->localeHooks,
                 $this->localeWrongUseReports,
+                new SitesStub(),
             ),
             new Plugins([], Extensions::calls()),
             new SitesStub(),

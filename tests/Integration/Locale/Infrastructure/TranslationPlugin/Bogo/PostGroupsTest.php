@@ -6,12 +6,14 @@ namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlu
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo\PostGroups;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Shared\Infrastructure\WordPressSites;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedHookCallbacks;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\PluginFunction\PluginFunctionsSpy;
+use Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlugin\TranslationRows;
 use Polunich\Zminna\Tests\Unit\Locale\Application\ObjectTranslation\TranslationChangeListenerSpy;
 use Polunich\Zminna\Tests\Unit\Shared\Application\RuntimeCacheStub;
 
@@ -22,19 +24,19 @@ final class PostGroupsTest extends WordPressTestCase
      * itself included
      */
     #[Test]
-    public function givesThePostsWithTheSameOriginalByTheirLocale(): void
+    public function givesThePostsWithTheSameOriginalAndTheirLocales(): void
     {
         $id = self::createPost('en_US', 'https://example.org/?p=1');
         $germanId = self::createPost('de_DE', 'https://example.org/?p=1');
-        $otherId = self::createPost('de_DE', 'https://example.org/?p=2');
+        $otherId = self::createPost('pt_PT_ao90', 'https://example.org/?p=2');
 
         self::assertSame(
             [
-                $id => ['de_DE' => $germanId, 'en_US' => $id],
-                $germanId => ['de_DE' => $germanId, 'en_US' => $id],
-                $otherId => ['de_DE' => $otherId],
+                $id => [$id => 'en-US', $germanId => 'de-DE'],
+                $germanId => [$id => 'en-US', $germanId => 'de-DE'],
+                $otherId => [$otherId => 'pt-PT-ao1990'],
             ],
-            self::sorted(self::postGroups()
+            self::rows(self::postGroups()
                 ->translations([$id, $germanId, $otherId])),
         );
     }
@@ -47,11 +49,11 @@ final class PostGroupsTest extends WordPressTestCase
     {
         $id = self::factory()->post->create();
         $germanId = self::createPost('de_DE', (string) $id);
-        $group = ['de_DE' => $germanId, 'en_US' => $id];
+        $group = [$id => 'en-US', $germanId => 'de-DE'];
 
         self::assertSame(
             [$id => $group, $germanId => $group],
-            self::sorted(self::postGroups()
+            self::rows(self::postGroups()
                 ->translations([$id, $germanId])),
         );
     }
@@ -83,8 +85,8 @@ final class PostGroupsTest extends WordPressTestCase
         $remove($id);
 
         self::assertSame(
-            [$germanId => ['de_DE' => $germanId, 'en_US' => $newId]],
-            self::sorted(self::postGroups()
+            [$germanId => [$newId => 'en-US', $germanId => 'de-DE']],
+            self::rows(self::postGroups()
                 ->translations([$germanId])),
         );
     }
@@ -108,12 +110,14 @@ final class PostGroupsTest extends WordPressTestCase
     }
 
     /**
+     * Bogo shows the latest one
+     *
      * @param array{string, string} $dates
      * @param 0|1 $latest
      */
     #[Test]
     #[DataProvider('datesOfTwoPosts')]
-    public function takesTheLatestOfSeveralPostsInOneLocale(
+    public function givesTheLatestOfSeveralPostsInOneLocaleFirst(
         array $dates,
         int $latest,
     ): void {
@@ -123,21 +127,30 @@ final class PostGroupsTest extends WordPressTestCase
             self::createPost('de_DE', 'a', $dates[1]),
         ];
 
+        $rows = TranslationRows::of(self::postGroups()->translations([$id]));
+
         self::assertSame(
-            [$id => ['de_DE' => $germanIds[$latest], 'en_US' => $id]],
-            self::sorted(self::postGroups()->translations([$id])),
+            [$germanIds[$latest], $germanIds[1 - $latest]],
+            array_keys($rows[$id], 'de-DE', true),
         );
     }
 
+    /**
+     * Bogo passes over a post in the trash, which a tag may still name
+     */
     #[Test]
-    public function givesAPostForItsOwnLocaleBesideALaterOne(): void
+    public function leavesOutAPostInTheTrashButForItself(): void
     {
-        $id = self::createPost('de_DE', 'a', '2026-01-01 00:00:00');
-        self::createPost('de_DE', 'a', '2026-02-01 00:00:00');
+        $id = self::createPost('en_US', 'a');
+        $germanId = self::createPost('de_DE', 'a');
+        wp_trash_post($id);
 
         self::assertSame(
-            [$id => ['de_DE' => $id]],
-            self::postGroups()->translations([$id]),
+            [
+                $id => [$id => 'en-US', $germanId => 'de-DE'],
+                $germanId => [$germanId => 'de-DE'],
+            ],
+            self::rows(self::postGroups()->translations([$id, $germanId])),
         );
     }
 
@@ -153,8 +166,8 @@ final class PostGroupsTest extends WordPressTestCase
         add_post_meta($id, '_original_post', ['a']);
 
         self::assertSame(
-            [$id => ['en_US' => $id]],
-            $postGroups->translations([$id]),
+            [$id => [$id => 'en-US']],
+            self::rows($postGroups->translations([$id])),
         );
     }
 
@@ -173,14 +186,12 @@ final class PostGroupsTest extends WordPressTestCase
         ]);
 
         self::assertSame(
-            [$id => ['en_US' => $id]],
-            self::postGroups()
-                ->translations([$id, $frenchId]),
+            [$id => [$id => 'en-US']],
+            self::rows(self::postGroups()->translations([$id, $frenchId])),
         );
         self::assertSame(
-            [$pageId => ['de_DE' => $pageId]],
-            self::postGroups()
-                ->translations([$pageId]),
+            [$pageId => [$pageId => 'de-DE']],
+            self::rows(self::postGroups()->translations([$pageId])),
         );
     }
 
@@ -195,8 +206,8 @@ final class PostGroupsTest extends WordPressTestCase
         wp_update_post(['ID' => $draftId, 'post_status' => 'draft']);
 
         self::assertSame(
-            [$id => ['de_DE' => $draftId, 'en_US' => $id]],
-            self::sorted(self::postGroups()
+            [$id => [$id => 'en-US', $draftId => 'de-DE']],
+            self::rows(self::postGroups()
                 ->translations([$id])),
         );
     }
@@ -221,7 +232,14 @@ final class PostGroupsTest extends WordPressTestCase
         $translations = self::postGroups()
             ->translations($ids);
 
-        self::assertSame($germanIds, array_column($translations, 'de_DE'));
+        self::assertSame(
+            [
+                $ids[0] => [$ids[0] => 'en-US', $germanIds[0] => 'de-DE'],
+                $ids[1] => [$ids[1] => 'en-US', $germanIds[1] => 'de-DE'],
+                $ids[2] => [$ids[2] => 'en-US', $germanIds[2] => 'de-DE'],
+            ],
+            self::rows($translations),
+        );
     }
 
     #[Test]
@@ -251,8 +269,8 @@ final class PostGroupsTest extends WordPressTestCase
         self::createPost('de_DE', 'https://example.org/?p=A');
 
         self::assertSame(
-            [$id => ['en_US' => $id]],
-            self::postGroups()->translations([$id]),
+            [$id => [$id => 'en-US']],
+            self::rows(self::postGroups()->translations([$id])),
         );
     }
 
@@ -373,15 +391,15 @@ final class PostGroupsTest extends WordPressTestCase
         );
         $postGroups = self::postGroups();
         self::assertSame(
-            [$id => ['en_US' => $id]],
-            $postGroups->translations([$id]),
+            [$id => [$id => 'en-US']],
+            self::rows($postGroups->translations([$id])),
         );
 
         $join($germanId);
 
         self::assertSame(
-            [$id => ['de_DE' => $germanId, 'en_US' => $id]],
-            self::sorted($postGroups->translations([$id])),
+            [$id => [$id => 'en-US', $germanId => 'de-DE']],
+            self::rows($postGroups->translations([$id])),
         );
     }
 
@@ -415,8 +433,8 @@ final class PostGroupsTest extends WordPressTestCase
         $join($germanId);
 
         self::assertSame(
-            [$id => ['de_DE' => $germanId, 'en_US' => $id]],
-            self::sorted($translations),
+            [$id => [$id => 'en-US', $germanId => 'de-DE']],
+            self::rows($translations),
         );
     }
 
@@ -450,15 +468,15 @@ final class PostGroupsTest extends WordPressTestCase
         $germanId = self::createPost('de_DE', 'a');
         $postGroups = self::postGroups();
         self::assertSame(
-            [$id => ['de_DE' => $germanId, 'en_US' => $id]],
-            self::sorted($postGroups->translations([$id])),
+            [$id => [$id => 'en-US', $germanId => 'de-DE']],
+            self::rows($postGroups->translations([$id])),
         );
 
         $leave($germanId);
 
         self::assertSame(
-            [$id => ['en_US' => $id]],
-            $postGroups->translations([$id]),
+            [$id => [$id => 'en-US']],
+            self::rows($postGroups->translations([$id])),
         );
     }
 
@@ -486,10 +504,10 @@ final class PostGroupsTest extends WordPressTestCase
             restore_current_blog();
         }
 
-        self::assertSame([$id => ['en_US' => $id]], $translations);
+        self::assertSame([$id => [$id => 'en-US']], self::rows($translations));
         self::assertSame(
-            [$otherId => ['de_DE' => $germanId, 'en_US' => $otherId]],
-            self::sorted($otherTranslations),
+            [$otherId => [$otherId => 'en-US', $germanId => 'de-DE']],
+            self::rows($otherTranslations),
         );
     }
 
@@ -528,8 +546,8 @@ final class PostGroupsTest extends WordPressTestCase
         self::assertInstanceOf(ObjectReadException::class, $exception);
         wp_cache_flush();
         self::assertSame(
-            [$id => ['de_DE' => $germanId, 'en_US' => $id]],
-            self::sorted($postGroups->translations([$id])),
+            [$id => [$id => 'en-US', $germanId => 'de-DE']],
+            self::rows($postGroups->translations([$id])),
         );
     }
 
@@ -801,29 +819,25 @@ final class PostGroupsTest extends WordPressTestCase
     }
 
     /**
-     * the translations with their locales in the order of the alphabet:
-     * their order in the answer means nothing
+     * the translations of each post in the order of their IDs:
+     * the order of translations into different locales means nothing
      *
-     * @param array<int, array<string, int>> $translations
+     * @param array<int, array<int, Locale>> $translations
      *
-     * @return array<int, array<string, int>>
+     * @return array<int, array<int, string>>
      */
-    private static function sorted(array $translations): array
+    private static function rows(array $translations): array
     {
         return array_map(
-            static function (array $ids): array {
-                ksort($ids);
+            static function (array $identifiers): array {
+                ksort($identifiers);
 
-                return $ids;
+                return $identifiers;
             },
-            $translations,
+            TranslationRows::of($translations),
         );
     }
 
-    /**
-     * the groups of a site in english, its default locale, and german,
-     * whose posts and pages Bogo translates
-     */
     private static function postGroups(
         RuntimeCacheStub $runtimeCache = new RuntimeCacheStub(),
     ): PostGroups {
@@ -835,7 +849,11 @@ final class PostGroupsTest extends WordPressTestCase
                     return $locale === '' ? 'en_US' : $locale;
                 },
                 'bogo_is_available_locale' => static fn(mixed $locale): bool
-                    => in_array($locale, ['en_US', 'de_DE'], true),
+                    => in_array(
+                        $locale,
+                        ['en_US', 'de_DE', 'pt_PT_ao90'],
+                        true,
+                    ),
                 'bogo_is_localizable_post_type' => static fn(mixed $type): bool
                     => in_array($type, ['post', 'page'], true),
             ]),

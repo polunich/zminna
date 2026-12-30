@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Integration\Source\Infrastructure\Formatting;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Source\Domain\Formatting\Decimal;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuLocales;
+use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumberingSystems;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumbers;
 use Polunich\Zminna\Source\Infrastructure\Formatting\WordPressNumbers;
+use Polunich\Zminna\Source\Infrastructure\WordPressFailureReports;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 
 /**
- * runs where intl holds the data of ICU for the locales of the tests,
- * as the image of the tests does, and not for Aragonese, `arg`
+ * the data of ICU hold the locales of the tests, but for Aragonese, `arg`
  */
 final class WordPressNumbersTest extends WordPressTestCase
 {
@@ -125,6 +127,7 @@ final class WordPressNumbersTest extends WordPressTestCase
      * @param array<string, string> $translations
      */
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('translations')]
     public function writesANumberWithTheSeparatorsOfTheTranslationOrOfIcu(
         string $locale,
@@ -143,6 +146,7 @@ final class WordPressNumbersTest extends WordPressTestCase
      * Polish groups a number from five digits
      */
     #[Test]
+    #[RequiresPhpExtension('intl')]
     public function groupsAsTheLocaleDoesWithTheSeparatorsOfIcu(): void
     {
         self::translateWordPress('pl_PL', []);
@@ -150,6 +154,18 @@ final class WordPressNumbersTest extends WordPressTestCase
         self::assertSame(
             '-1234,5',
             self::numbers()->numberText(new Decimal('-1234.5')),
+        );
+    }
+
+    #[Test]
+    public function writesANumberWithTheSeparatorsOfWordPressWithoutIntl(
+    ): void {
+        self::skipWithIntl();
+        self::translateWordPress('id_ID', []);
+
+        self::assertSame(
+            '1,234,567.50',
+            self::numbers()->numberText(new Decimal('1234567.50')),
         );
     }
 
@@ -185,6 +201,7 @@ final class WordPressNumbersTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     public function givesTheFilterOfWordPressANumberOfIcuAsWell(): void
     {
         self::translateWordPress('id_ID', []);
@@ -233,7 +250,9 @@ final class WordPressNumbersTest extends WordPressTestCase
     {
         return new WordPressNumbers(
             new IcuLocales(),
-            new IcuNumbers(),
+            new IcuNumbers(
+                new IcuNumberingSystems(new WordPressFailureReports()),
+            ),
             self::coreLocale(),
         );
     }

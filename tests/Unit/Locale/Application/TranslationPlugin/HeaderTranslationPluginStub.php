@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Unit\Locale\Application\TranslationPlugin;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\HeaderTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 
 /**
- * a plugin that takes the locale from the header that the test names,
- * and gives the locale code that the test finds in it
+ * a plugin that takes the locale from a header of the request:
+ * it names the header and gives the locale that the test sets
  */
 final readonly class HeaderTranslationPluginStub implements HeaderTranslationPlugin
 {
     public function __construct(
         private string $localeHeader,
         private bool $isActive = true,
-        private ?string $pageLocaleCode = null,
+        private ?string $pageLocale = null,
     ) {}
 
     public function isActive(): bool
@@ -24,11 +24,11 @@ final readonly class HeaderTranslationPluginStub implements HeaderTranslationPlu
         return $this->isActive;
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
-        return $this->pageLocaleCode === null
+        return $this->pageLocale === null
             ? null
-            : Code::from($this->pageLocaleCode);
+            : Locale::fromIdentifier($this->pageLocale);
     }
 
     public function locales(): ?array

@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Domain\Formatting;
 
-use Polunich\Zminna\Locale\Domain\Code;
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Domain\MessageValue;
 use Polunich\Zminna\Source\Domain\GrammarGuard;
 
 /**
  * what a formatter gets for one value of a tag:
  * the value, the arguments that the tag gives the formatter,
- * and the locale of the context,
+ * and the locale of the page,
  * with whether WordPress loaded it for the request.
  * a plugin builds one only to test its formatter
  *
@@ -25,6 +24,8 @@ final readonly class Formatting
      */
     private array $arguments;
 
+    private PageLocale $pageLocale;
+
     /**
      * @api
      *
@@ -32,8 +33,8 @@ final readonly class Formatting
      *        or its typed value
      * @param array<string, string> $arguments the value of each argument,
      *        by its name without the prefix `format_`
-     * @param Locale $locale the locale that the value is formatted for;
-     *        by default `en_US`,
+     * @param PageLocale|null $pageLocale the locale
+     *        that the value is formatted for; null for `en-US`,
      *        as a locale that WordPress did not load for the request
      *
      * @throws \InvalidArgumentException when a name or a value
@@ -42,10 +43,7 @@ final readonly class Formatting
     public function __construct(
         private string|object $value,
         array $arguments = [],
-        private Locale $locale = new Locale(
-            Code::DEFAULT,
-            isLoadedByWordPress: false,
-        ),
+        ?PageLocale $pageLocale = null,
     ) {
         $guard = new GrammarGuard();
 
@@ -68,6 +66,7 @@ final readonly class Formatting
 
         ksort($arguments, SORT_STRING);
         $this->arguments = $arguments;
+        $this->pageLocale = $pageLocale ?? PageLocale::builtIntoWordPress();
     }
 
     /**
@@ -99,11 +98,12 @@ final readonly class Formatting
 
     /**
      * the locale that the value is formatted for.
-     * `Locale::isLoadedByWordPress()` tells whether `$wp_locale`
-     * and `wp_date()` hold its data or a formatter takes them elsewhere
+     * `PageLocale::isLoadedByWordPress()` tells
+     * whether `$wp_locale` and `wp_date()` hold its data
+     * or a formatter takes them elsewhere
      */
-    public function locale(): Locale
+    public function pageLocale(): PageLocale
     {
-        return $this->locale;
+        return $this->pageLocale;
     }
 }

@@ -34,26 +34,26 @@ final class GTranslateTest extends WordPressTestCase
     public static function headers(): iterable
     {
         yield 'language' => ['de', 'de'];
-        yield 'language and region' => ['zh-CN', 'zh_CN'];
-        yield 'region in small letters' => ['zh-tw', 'zh_TW'];
+        yield 'language and region' => ['zh-CN', 'zh-CN'];
+        yield 'region in small letters' => ['zh-tw', 'zh-TW'];
         yield 'code that ISO 639 withdrew' => ['iw', 'he'];
         yield 'other code that ISO 639 withdrew' => ['jw', 'jv'];
         yield 'withdrawn code in capitals' => ['IW', 'he'];
-        yield 'text that is no code' => ['<b>de</b>', null];
+        yield 'text that is no locale identifier' => ['<b>de</b>', null];
         yield 'empty text' => ['', null];
     }
 
     #[Test]
     #[DataProvider('headers')]
-    public function givesTheLocaleCodeOfTheHeader(
+    public function givesTheLocaleOfTheHeader(
         string $header,
-        ?string $code,
+        ?string $identifier,
     ): void {
         $_SERVER['HTTP_X_GT_LANG'] = $header;
 
         self::assertSame(
-            $code,
-            self::active()->pageLocaleCode()?->text(),
+            $identifier,
+            self::active()->pageLocale()?->identifier(),
         );
     }
 
@@ -64,7 +64,7 @@ final class GTranslateTest extends WordPressTestCase
     #[Test]
     public function leavesTheLocaleOfAPageWithoutTheHeaderToWordPress(): void
     {
-        self::assertNull(self::active()->pageLocaleCode());
+        self::assertNull(self::active()->pageLocale());
     }
 
     #[Test]

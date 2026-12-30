@@ -11,10 +11,12 @@ use Polunich\Zminna\Locale\Application\Report\Notification;
 use Polunich\Zminna\Locale\Application\Report\WrongUse;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Tests\Extensions;
 use Polunich\Zminna\Tests\Unit\Locale\Application\Report\WrongUseReportsSpy;
 use Polunich\Zminna\Tests\Unit\Shared\Application\LifecycleStub;
+use Polunich\Zminna\Tests\Unit\Shared\Application\SitesStub;
 
 final class ListLocalesTest extends TestCase
 {
@@ -41,7 +43,10 @@ final class ListLocalesTest extends TestCase
     public function listsTheLocalesOfTheSite(): void
     {
         self::assertEquals(
-            [new SiteLocale('uk', true), new SiteLocale('en_US', true)],
+            [
+                new SiteLocale(Locale::fromIdentifier('uk'), true),
+                new SiteLocale(Locale::fromIdentifier('en-US'), true),
+            ],
             $this->list(),
         );
         self::assertSame([], $this->notification->wrongUses());
@@ -75,6 +80,7 @@ final class ListLocalesTest extends TestCase
                 $this->coreTranslations,
                 $this->localeHooks,
                 $this->localeWrongUseReports,
+                new SitesStub(),
             ),
             $this->lifecycle,
         );

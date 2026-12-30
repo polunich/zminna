@@ -606,7 +606,7 @@
                 "tags": [
                     "locales"
                 ],
-                "description": "the locales that the site shows its pages in, each with its code and whether WordPress translates its pages itself; a preview takes the code of one of them.",
+                "description": "the locales that the site shows its pages in, each with its identifiers and whether WordPress translates its pages itself. each identifier stands under the name of its standard: `bcp47` is the Unicode BCP 47 locale identifier, such as `de-DE`, `cldr` the Unicode CLDR locale identifier, such as `de_DE`, and `wordpress` the name that WordPress has for the locale. a preview takes any of them. where two locales have one name in WordPress, only the other two identifiers tell them apart.",
                 "operationId": "locales",
                 "parameters": [
                     {
@@ -653,15 +653,32 @@
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
-                                                            "code": {
-                                                                "type": "string"
+                                                            "identifiers": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "bcp47": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "cldr": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "wordpress": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "bcp47",
+                                                                    "cldr",
+                                                                    "wordpress"
+                                                                ],
+                                                                "additionalProperties": false
                                                             },
                                                             "isTranslatedByWordPress": {
                                                                 "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
-                                                            "code",
+                                                            "identifiers",
                                                             "isTranslatedByWordPress"
                                                         ],
                                                         "additionalProperties": false
@@ -1469,7 +1486,7 @@
                 "tags": [
                     "tags"
                 ],
-                "description": "the value of one tag as a visitor in the locale with the request data sees it, as text that is not escaped, or the reason that it has none. a plugin that translates the finished page has no part in it: the words that it would translate show untranslated. the locale is the code of a locale of the site. the request data are strings, since a query string carries text without its type.",
+                "description": "the value of one tag as a visitor in the locale with the request data sees it, as text that is not escaped, or the reason that it has none. a plugin that translates the finished page has no part in it: the words that it would translate show untranslated. the locale is any of the identifiers that the route of the locales gives for a locale of the site. a text is read as a Unicode locale identifier first, and where the site has no such locale, it names the first locale whose name in WordPress it is, letter for letter. the request data are strings, since a query string carries text without its type.",
                 "operationId": "tagPreview",
                 "parameters": [
                     {
@@ -1486,8 +1503,7 @@
                                     "type": "string"
                                 },
                                 "locale": {
-                                    "type": "string",
-                                    "pattern": "^[A-Za-z]+(?:[_-][A-Za-z0-9]+)*$"
+                                    "type": "string"
                                 },
                                 "requestData": {
                                     "type": "object",

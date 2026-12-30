@@ -174,6 +174,18 @@ final class WordPressFailureReports extends SharedWordPressFailureReports implem
                 self::numbersFallback(),
                 $arguments,
             ),
+            Failure::NumberingSystemFellBack => vsprintf(
+                /*
+                 * translators: 1: a locale with a numbering system,
+                 * such as ja-JP-u-nu-jpan,
+                 * 2: the locale without it, such as ja-JP
+                 */
+                __(
+                    'the keyword nu of the locale %1$s names a numbering system that has no digits, such as Roman numerals, or that the extension intl does not know, so numbers and money show as in the locale %2$s; dates do too where intl does not know the system. name a numbering system with digits, such as latn.',
+                    'zminna',
+                ),
+                $arguments,
+            ),
             Failure::MoneyFellBack => vsprintf(
                 self::moneyFallback(),
                 $arguments,
@@ -185,7 +197,7 @@ final class WordPressFailureReports extends SharedWordPressFailureReports implem
     {
         if (extension_loaded('intl')) {
             /*
-             * translators: 1: a locale, such as de_DE,
+             * translators: 1: a locale, such as de-DE,
              * 2: the locale of WordPress
              */
             return __(
@@ -195,7 +207,7 @@ final class WordPressFailureReports extends SharedWordPressFailureReports implem
         }
 
         /*
-         * translators: 1: a locale, such as de_DE,
+         * translators: 1: a locale, such as de-DE,
          * 2: the locale of WordPress
          */
         return __(
@@ -207,14 +219,14 @@ final class WordPressFailureReports extends SharedWordPressFailureReports implem
     private static function moneyFallback(): string
     {
         if (extension_loaded('intl')) {
-            /* translators: %s: a locale, such as de_DE */
+            /* translators: %s: a locale, such as de-DE */
             return __(
                 'money in the locale %s shows as the number and the code of its currency, since the data of ICU of the extension intl do not hold the locale. a version of ICU that holds the locale shows the currency symbol.',
                 'zminna',
             );
         }
 
-        /* translators: %s: a locale, such as de_DE */
+        /* translators: %s: a locale, such as de-DE */
         return __(
             'money in the locale %s shows as the number and the code of its currency, since the extension intl, which holds the currency symbols, is not loaded. load the extension intl.',
             'zminna',

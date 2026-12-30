@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Application\Reading;
 
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Domain\Utf8;
 use Polunich\Zminna\Source\Application\Hooks;
 use Polunich\Zminna\Source\Application\Registry\FormatterDeclarations;
@@ -51,7 +51,7 @@ final readonly class FormatResult
     public function __invoke(
         Result $result,
         Tag $tag,
-        Locale $locale,
+        PageLocale $pageLocale,
     ): Result {
         $value = $result->value() ?? $result->typedValue();
 
@@ -61,7 +61,7 @@ final readonly class FormatResult
 
         $formatted = $this->formatted(
             $result,
-            new Formatting($value, $tag->formatArguments(), $locale),
+            new Formatting($value, $tag->formatArguments(), $pageLocale),
             $tag->format(),
         );
         $text = $formatted->value();
@@ -75,7 +75,7 @@ final readonly class FormatResult
             $value,
             $tag->source(),
             new ArgumentSet($tag->arguments()),
-            $locale,
+            $pageLocale,
         );
 
         if ($filtered === $text) {

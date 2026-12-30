@@ -21,31 +21,33 @@ finished page, values included.
 the locale of a page is found in three layers: WordPress, an integration with the translation
 plugin, and the hooks through which a site decides last.
 
-* a value is read and formatted in a `Locale`: its code, such as `de_DE`, and whether WordPress
-  loaded it for the request. a locale of the site is a `SiteLocale`: its code, and whether WordPress
+* a value is read and formatted in a `PageLocale`: a `Locale`
+  ([0022](0022-model-a-locale-after-the-unicode-locale-identifier.md)) and whether WordPress loaded
+  it for the request. a locale of the site is a `SiteLocale`: a `Locale` and whether WordPress
   translates its pages itself. the two facts differ: a request in one locale does not load another
   one whose pages WordPress translates.
-* a code is letters, then parts of letters and digits after `_` or `-`, in any case, and has one
-  form, that of WordPress and ICU: `de_DE` for `de-de`. a text that is no code names no locale;
-  where WordPress names its locale by one, that is reported once in a request, and the values show
-  as in `en_US`.
+* WordPress gives its locale as the name of a language pack, such as `de_DE`. a text that is no such
+  name is reported once in a request, and the values show as in `en-US`.
 * the locale of the page is the one that the integration of the active plugin gives, where the
   plugin is not known to set the locale of WordPress: Weglot and WPML from their current locale, and
   GTranslate from `X-GT-Lang`. otherwise it is the locale that WordPress translates the request in,
   `determine_locale()`. the filter `zminna_page_locale` gets it and returns the locale of the page
-  at each read: a `Locale`, a `SiteLocale` or a code; any other result keeps the one before the
-  filter and is reported once in a request. whether WordPress loaded the locale of the page is read
-  from WordPress: it did where that is the locale of the request and WordPress holds its core
-  translation.
-* a locale from a header of the request counts only where it is one of the locales of the site,
-  since whoever sends the request writes the header. GTranslate offers a plugin no function that
+  at each read: a `Locale`, a `SiteLocale` or an identifier of a locale in any standard; any other
+  result keeps the one before the filter and is reported once in a request. whether WordPress
+  loaded the locale of the page is read from WordPress: it did where that is the locale of the
+  request and WordPress holds its core translation.
+* a locale from a header of the request counts only where it is one of the locales of the site that
+  serves the request, since whoever sends the request writes the header. a page has one locale, also
+  where it shows the value of another site of a network. GTranslate offers a plugin no function that
   tells its paid plans, whose servers send the header, from its free one, so the header is not tied
   to a plan.
-* the locales of the site are those that the active plugin gives, each code once, or else the locale
-  of the site, `en_US` and those of the installed core translations; the filter `zminna_locales`
-  gets them once in a request, after `init`, and returns the list. each tells whether WordPress
-  translates its pages itself, which the locales of Weglot other than the one of the site, and those
-  that a site adds for GTranslate, do not.
+* the locales of the site are those that the active plugin gives, each locale once, or else the
+  locale of the site, `en-US` and those of the installed core translations; the filter
+  `zminna_locales` gets them once in a request for each site of a network, after `init`, and returns
+  the list. each tells whether WordPress translates its pages itself, which the locales of Weglot
+  other than the one of the site, and those that a site adds for GTranslate, do not. `get_locale()`
+  keeps the locale of the site that serves the request, so that of another site is read from the
+  settings of that site and of the network.
 * an integration answers for one plugin: Polylang, TranslatePress, Bogo, WP Multilang, WPGlobus,
   Weglot, GTranslate and WPML, the first active one in this order. WPML comes last, since Polylang
   and TranslatePress answer its filters too. an integration calls the API of its plugin, the one

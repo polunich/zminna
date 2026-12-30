@@ -34,10 +34,13 @@ final class WordPressFailureReports extends SharedWordPressFailureReports implem
                 ),
                 $arguments,
             ),
-            Failure::WordPressGaveNoLocaleCode => vsprintf(
-                /* translators: %s: the name that WordPress gives a locale */
+            Failure::WordPressGaveNoLocale => vsprintf(
+                /*
+                 * translators: 1: the text that WordPress gives as its locale,
+                 * 2: a locale, such as en-US
+                 */
                 __(
-                    'WordPress names its locale "%s", which is no locale code, so values show as in en_US. a locale code is letters, then parts of letters and digits after "_" or "-", such as "de_DE". check the language of the site and the plugins that filter the locale.',
+                    'WordPress gives "%1$s" as its locale, which is no name of a locale, so values show as in the locale %2$s. the name of a locale is a language, with a script, a region and variants after it where it has them, each after "_", such as "uk" or "de_DE". check the language of the site and the plugins that filter the locale.',
                     'zminna',
                 ),
                 $arguments,

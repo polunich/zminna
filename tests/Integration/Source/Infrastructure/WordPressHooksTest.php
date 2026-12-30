@@ -6,6 +6,7 @@ namespace Polunich\Zminna\Tests\Integration\Source\Infrastructure;
 
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Infrastructure\WordPressCurrentHooks;
 use Polunich\Zminna\Shared\Infrastructure\WordPressLifecycle;
 use Polunich\Zminna\Source\Application\Registry\RegisteredEntries;
@@ -17,6 +18,7 @@ use Polunich\Zminna\Source\Infrastructure\Formatting\DateTimeFormatter;
 use Polunich\Zminna\Source\Infrastructure\Formatting\DecimalFormatter;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuDates;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuLocales;
+use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumberingSystems;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumbers;
 use Polunich\Zminna\Source\Infrastructure\Formatting\WordPressNumbers;
 use Polunich\Zminna\Source\Infrastructure\WordPressFailureReports;
@@ -127,7 +129,9 @@ final class WordPressHooksTest extends WordPressTestCase
         $date = new DateTimeFormatter(
             DateTimeFieldSet::Date,
             new IcuLocales(),
-            new IcuDates(new IcuNumbers()),
+            new IcuDates(
+                new IcuNumberingSystems(new WordPressFailureReports()),
+            ),
             self::coreLocale(),
             new WordPressFailureReports(),
         );
@@ -159,7 +163,10 @@ final class WordPressHooksTest extends WordPressTestCase
             new Decimal('5'),
             'post',
             new ArgumentSet(['id' => '1']),
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
         );
 
         self::assertSame('5', $text);
@@ -170,7 +177,10 @@ final class WordPressHooksTest extends WordPressTestCase
     {
         $number = new Decimal('5');
         $argumentSet = new ArgumentSet(['id' => '1']);
-        $locale = new Locale('uk', isLoadedByWordPress: true);
+        $locale = new PageLocale(
+            Locale::fromIdentifier('uk'),
+            isLoadedByWordPress: true,
+        );
         $givenArguments = [];
         add_filter(
             'zminna_value_text',
@@ -228,7 +238,9 @@ final class WordPressHooksTest extends WordPressTestCase
     private static function decimalFormatter(): DecimalFormatter
     {
         $icuLocales = new IcuLocales();
-        $icuNumbers = new IcuNumbers();
+        $icuNumbers = new IcuNumbers(
+            new IcuNumberingSystems(new WordPressFailureReports()),
+        );
         $coreLocale = self::coreLocale();
 
         return new DecimalFormatter(

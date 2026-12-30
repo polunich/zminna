@@ -75,11 +75,13 @@ before a merge, check the messages of the commits after `main`, every line of th
 the integration tests run WordPress 7.2, a package of `composer.lock`, on MySQL or MariaDB, each on
 a memory file system, so that every start begins empty. `make test-integration` starts both
 databases with `make databases`, then runs the tests on MySQL, or on the database that
-`ZMINNA_TESTS_DB_HOST` names, and on a network of sites where `WP_MULTISITE` is `1`:
+`ZMINNA_TESTS_DB_HOST` names, on a network of sites where `WP_MULTISITE` is `1`, and on a PHP
+without the extension intl, which a host may leave out, where `ZMINNA_TESTS_INTL` is `0`:
 
     make test-integration
     make test-integration ZMINNA_TESTS_DB_HOST=mariadb
     make test-integration WP_MULTISITE=1
+    make test-integration ZMINNA_TESTS_INTL=0
 
 `PHP_VERSION=8.6` picks PHP 8.6 for any of the tests, those of the rules of `tools/` among them:
 

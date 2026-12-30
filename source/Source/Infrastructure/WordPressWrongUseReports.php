@@ -331,7 +331,8 @@ final readonly class WordPressWrongUseReports extends SharedWordPressWrongUseRep
             ),
             WrongUse::UnknownLocale => vsprintf(
                 /*
-                 * translators: 1: a text, 2: a list of locale codes,
+                 * translators: 1: a text,
+                 * 2: a list of identifiers of locales,
                  * 3: the filter of locales
                  */
                 __(

@@ -138,7 +138,11 @@ final readonly class ReplacementComposition
 
         $editRequests = new EditRequests($this->currentUser);
         $tagDisplayPolicy = new Policy(
-            new WordPressServedRequest($editRequests, $this->currentUser),
+            new WordPressServedRequest(
+                $editRequests,
+                $this->currentUser,
+                $sites,
+            ),
             $hooks,
             $this->wrongUseReports,
         );

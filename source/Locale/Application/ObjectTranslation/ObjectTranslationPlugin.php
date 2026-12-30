@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Locale\Application\ObjectTranslation;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Shared\Application\ObjectReadException;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 
 /**
  * a translation plugin that keeps the translation of an object of WordPress
  * as another object of the same type.
- * the objects that translate each other are a translation group,
- * which has at most one object in each locale
+ * the objects that translate each other are a translation group
  *
  * @internal
  */
@@ -25,8 +25,9 @@ interface ObjectTranslationPlugin extends TranslationPlugin
      *
      * @param non-empty-list<int> $ids of objects of the type
      *
-     * @return array<int, array<string, int>> by the ID of the given object,
-     *         the ID of the object in each locale, by the code of the locale.
+     * @return array<int, array<int, Locale>> by the ID of the given object,
+     *         the locale of each object of its group, by the ID of that one.
+     *         of several in one locale the first one stands for it.
      *         an object that the plugin does not translate is left out
      *
      * @throws ObjectReadException

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Locale\Application;
 
-use Polunich\Zminna\Locale\Domain\Code;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Application\RecursionGuard;
 
 /**
- * the translation that WordPress loads for the request:
- * the locale that it is in, the locale of the translations that it gives,
- * and the switch to the translation of another.
+ * the locale of WordPress: the one that it translates the request in,
+ * the one whose translations it gives at the moment,
+ * and the switch to another.
  * the installed core translations are read once in a request,
  * as the locale switcher of WordPress reads them
  *
@@ -20,9 +20,9 @@ use Polunich\Zminna\Shared\Application\RecursionGuard;
 final class CoreLocale
 {
     /**
-     * @var list<Code>|null
+     * @var list<Locale>|null
      */
-    private ?array $installedLocaleCodes = null;
+    private ?array $installedLocales = null;
 
     private readonly RecursionGuard $recursionGuard;
 
@@ -38,31 +38,30 @@ final class CoreLocale
      * only where its core translation is installed:
      * without that, `$wp_locale` and `wp_date()` give the data of English
      */
-    public function current(): Locale
+    public function current(): PageLocale
     {
-        $code = $this->code();
+        $locale = $this->locale();
 
-        return new Locale($code->text(), $this->holds($code));
+        return new PageLocale($locale, $this->holds($locale));
     }
 
     /**
-     * the code of the locale whose translations WordPress gives at the moment,
+     * the locale whose translations WordPress gives at the moment,
      * and in which its numbers and its dates show.
      * reading it runs no callback of a filter, unlike `current()`
      */
-    public function translationLocaleCode(): Code
+    public function translationLocale(): Locale
     {
-        return $this->coreTranslations->translationLocaleCode();
+        return $this->coreTranslations->translationLocale();
     }
 
     /**
-     * switches WordPress to the locale;
-     * false where it is in that locale already,
-     * or where the locale has no core translation
+     * switches WordPress to the core translation that serves the locale;
+     * whether it switched (see `CoreTranslations::switchLocale()`)
      */
-    public function switchTo(Code $code): bool
+    public function switchTo(Locale $locale): bool
     {
-        return $this->coreTranslations->switchLocale($code);
+        return $this->coreTranslations->switchLocale($locale);
     }
 
     /**
@@ -74,30 +73,30 @@ final class CoreLocale
     }
 
     /**
-     * the code of the locale that WordPress translates the request in.
+     * the locale that WordPress translates the request in.
      * code that shows a value while WordPress determines it,
      * as a callback of the filter `locale`,
      * gets the locale of the translations that WordPress gives meanwhile
      */
-    private function code(): Code
+    private function locale(): Locale
     {
         return $this->recursionGuard->call(
             'WordPress',
-            $this->coreTranslations->determinedLocaleCode(...),
-            $this->coreTranslations->translationLocaleCode(...),
+            $this->coreTranslations->determinedLocale(...),
+            $this->coreTranslations->translationLocale(...),
         );
     }
 
     /**
      * whether WordPress holds the core translation of the locale
      */
-    private function holds(Code $code): bool
+    private function holds(Locale $locale): bool
     {
-        $this->installedLocaleCodes
-            ??= $this->coreTranslations->installedLocaleCodes();
+        $this->installedLocales
+            ??= $this->coreTranslations->installedLocales();
 
-        foreach ($this->installedLocaleCodes as $installed) {
-            if ($installed->equals($code)) {
+        foreach ($this->installedLocales as $installed) {
+            if ($installed->equals($locale)) {
                 return true;
             }
         }

@@ -7,7 +7,8 @@ namespace Polunich\Zminna\Locale\Infrastructure\TranslationPlugin;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslationPlugin;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChange;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChangeListener;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Infrastructure\LocaleNames;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginLocales;
 use Polunich\Zminna\Shared\Application\HookCallbacks;
@@ -46,14 +47,14 @@ final readonly class Polylang implements ObjectTranslationPlugin
         return $this->functions->has('pll_languages_list');
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }
 
     public function locales(): ?array
     {
-        return PluginLocales::fromCodes(
+        return PluginLocales::fromNames(
             $this->functions->call(
                 'pll_languages_list',
                 ['fields' => 'locale'],
@@ -123,13 +124,13 @@ final readonly class Polylang implements ObjectTranslationPlugin
      *
      * @param list<int> $ids
      *
-     * @return array<int, array<string, int>>
+     * @return array<int, array<int, Locale>>
      */
     private function translationsOfPosts(array $ids): array
     {
         _prime_post_caches($ids, true, false);
 
-        return $this->idsByLocale('pll_get_post_translations', $ids);
+        return $this->localesById('pll_get_post_translations', $ids);
     }
 
     /**
@@ -137,24 +138,24 @@ final readonly class Polylang implements ObjectTranslationPlugin
      *
      * @param list<int> $ids
      *
-     * @return array<int, array<string, int>>
+     * @return array<int, array<int, Locale>>
      */
     private function translationsOfTerms(array $ids): array
     {
         update_object_term_cache($ids, 'term');
 
-        return $this->idsByLocale('pll_get_term_translations', $ids);
+        return $this->localesById('pll_get_term_translations', $ids);
     }
 
     /**
      * @param list<int> $ids
      *
-     * @return array<int, array<string, int>> by the ID given to the function
-     *         and by the code of the locale
+     * @return array<int, array<int, Locale>> by the ID given to the function
+     *         and by the ID of the object in the locale
      */
-    private function idsByLocale(string $functionName, array $ids): array
+    private function localesById(string $functionName, array $ids): array
     {
-        $codes = $this->codesBySlug();
+        $locales = $this->localesBySlug();
         $translations = [];
 
         foreach ($ids as $id) {
@@ -163,8 +164,8 @@ final readonly class Polylang implements ObjectTranslationPlugin
             foreach (is_array($idsBySlug) ? $idsBySlug : [] as $slug => $value) {
                 $translatedId = ObjectIds::idFrom($value);
 
-                if ($translatedId !== null && isset($codes[$slug])) {
-                    $translations[$id][$codes[$slug]] = $translatedId;
+                if ($translatedId !== null && isset($locales[$slug])) {
+                    $translations[$id][$translatedId] = $locales[$slug];
                 }
             }
         }
@@ -173,12 +174,13 @@ final readonly class Polylang implements ObjectTranslationPlugin
     }
 
     /**
-     * the code of the locale of each language, by its slug,
-     * under which Polylang names the translations of an object
+     * the locale of each language, by its slug,
+     * under which Polylang names the translations of an object.
+     * its lists of the slugs and of the locales have one order
      *
-     * @return array<array-key, string>
+     * @return array<array-key, Locale>
      */
-    private function codesBySlug(): array
+    private function localesBySlug(): array
     {
         $slugs = $this->functions
             ->call('pll_languages_list', ['fields' => 'slug']);
@@ -193,17 +195,17 @@ final readonly class Polylang implements ObjectTranslationPlugin
             return [];
         }
 
-        $codes = [];
+        $locales = [];
 
-        foreach (array_map(null, $slugs, $names) as [$slug, $name]) {
-            $code = Code::tryFrom($name);
+        foreach (LocaleNames::localesFrom($names) as $key => $locale) {
+            $slug = $slugs[$key];
 
-            if (is_string($slug) && $code !== null) {
-                $codes[$slug] = $code->text();
+            if (is_string($slug)) {
+                $locales[$slug] = $locale;
             }
         }
 
-        return $codes;
+        return $locales;
     }
 
     /**

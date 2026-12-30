@@ -9,7 +9,7 @@ use Polunich\Zminna\Source\Domain\Formatting\Formatting;
 use Polunich\Zminna\Source\Domain\Lookup\Result;
 
 /**
- * turns a value of a source into text for the locale of the context,
+ * turns a value of a source into text for the locale of the page,
  * such as a number with the separators of that locale.
  * a tag names it with the argument `format`,
  * and gives it arguments through those that start with `format_`;

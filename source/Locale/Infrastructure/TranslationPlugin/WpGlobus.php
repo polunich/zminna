@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Locale\Infrastructure\TranslationPlugin;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\MultilingualTextTranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\LocaleMatcher;
+use Polunich\Zminna\Locale\Infrastructure\LocaleNames;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginLocales;
 
@@ -28,35 +30,33 @@ final readonly class WpGlobus implements MultilingualTextTranslationPlugin
         return $this->functions->has('WPGlobus::Config');
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }
 
     public function locales(): ?array
     {
-        return PluginLocales::fromCodes($this->setting('enabled_locale'));
+        return PluginLocales::fromNames($this->setting('enabled_locale'));
     }
 
     /**
      * a missing translation is the text of the default language
      */
-    public function textIn(Code $locale, string $text): string
+    public function textIn(Locale $locale, string $text): string
     {
-        $localesByLanguage = $this->setting('locale');
-        $language = '';
+        $locales = LocaleNames::localesFrom($this->setting('locale'));
+        // the languages that a site adds follow the built-in ones,
+        // enabled or not, and WPGlobus takes the last one of a locale
+        $language = (new LocaleMatcher(array_reverse($locales, true)))
+            ->bestMatchKey($locale);
 
-        foreach (
-            is_array($localesByLanguage) ? $localesByLanguage : [] as $key => $name
-        ) {
-            if (Code::tryFrom($name)?->equals($locale) === true) {
-                $language = (string) $key;
-            }
-        }
-
-        // for no language it takes the default one
-        $translation = $this->functions
-            ->call('WPGlobus_Core::text_filter', $text, $language);
+        // WPGlobus takes its default language for an empty one
+        $translation = $this->functions->call(
+            'WPGlobus_Core::text_filter',
+            $text,
+            (string) $language,
+        );
 
         return is_string($translation) ? $translation : $text;
     }

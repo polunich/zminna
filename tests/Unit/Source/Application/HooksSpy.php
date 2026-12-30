@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Tests\Unit\Source\Application;
 
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Application\Formatter;
 use Polunich\Zminna\Source\Application\Hooks;
 use Polunich\Zminna\Source\Application\Registry\RegistrationHooks;
@@ -46,13 +46,19 @@ final class HooksSpy implements Hooks, RegistrationHooks
      *     string|object,
      *     string,
      *     ArgumentSet,
-     *     Locale,
+     *     PageLocale,
      * ): mixed)|null
      */
     public ?\Closure $valueText = null;
 
     /**
-     * @var list<array{string, string|object, string, ArgumentSet, Locale}>
+     * @var list<array{
+     *     string,
+     *     string|object,
+     *     string,
+     *     ArgumentSet,
+     *     PageLocale,
+     * }>
      */
     public array $valueTextArguments = [];
 
@@ -106,9 +112,9 @@ final class HooksSpy implements Hooks, RegistrationHooks
         string|object $value,
         string $source,
         ArgumentSet $argumentSet,
-        Locale $locale,
+        PageLocale $pageLocale,
     ): mixed {
-        $arguments = [$valueText, $value, $source, $argumentSet, $locale];
+        $arguments = [$valueText, $value, $source, $argumentSet, $pageLocale];
         $this->valueTextArguments[] = $arguments;
 
         return $this->valueText === null

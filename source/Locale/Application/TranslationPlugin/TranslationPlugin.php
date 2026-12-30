@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Locale\Application\TranslationPlugin;
 
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 
 /**
@@ -19,11 +19,11 @@ interface TranslationPlugin
     public function isActive(): bool;
 
     /**
-     * the code of the locale that the plugin shows the current request in,
+     * the locale that the plugin shows the current request in,
      * or null where it leaves the locale to WordPress,
      * as a plugin that sets the locale of WordPress does
      */
-    public function pageLocaleCode(): ?Code;
+    public function pageLocale(): ?Locale;
 
     /**
      * the locales that the plugin shows the site in,

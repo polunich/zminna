@@ -7,6 +7,7 @@ namespace Polunich\Zminna;
 use Polunich\Zminna\Locale\Application\ListLocales;
 use Polunich\Zminna\Locale\Application\Report\Notification as LocaleNotification;
 use Polunich\Zminna\Locale\Application\Report\WrongUseReports as LocaleWrongUseReports;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Replacement\Application\Data\ReplacePlaceholders;
 use Polunich\Zminna\Replacement\Application\Data\ReplaceTags;
@@ -132,7 +133,7 @@ final readonly class Facade implements Zminna
 
     public function tagPreview(
         string $tagText,
-        SiteLocale|string $locale,
+        SiteLocale|Locale|string $locale,
         array $requestData = [],
     ): ?Result {
         $notification = new SourceNotification();

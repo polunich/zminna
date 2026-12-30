@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\WpJsonApi\Testing\JsonApiAssertions;
 use Polunich\Zminna\CompositionRoot;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\RestApi;
 use Polunich\Zminna\Source\Application\Registry\Registry;
@@ -254,15 +256,39 @@ final class RestApiTest extends WordPressTestCase
             'zminna_locales',
             static fn(array $locales): array => [
                 ...$locales,
-                new SiteLocale('de_DE', isTranslatedByWordPress: false),
+                new SiteLocale(
+                    Locale::fromIdentifier('pt-PT-ao1990'),
+                    isTranslatedByWordPress: false,
+                ),
             ],
         );
 
         self::assertSame(
             ['locales' => [
-                ['code' => 'en_US', 'isTranslatedByWordPress' => true],
-                ['code' => 'uk', 'isTranslatedByWordPress' => true],
-                ['code' => 'de_DE', 'isTranslatedByWordPress' => false],
+                [
+                    'identifiers' => [
+                        'bcp47' => 'en-US',
+                        'cldr' => 'en_US',
+                        'wordpress' => 'en_US',
+                    ],
+                    'isTranslatedByWordPress' => true,
+                ],
+                [
+                    'identifiers' => [
+                        'bcp47' => 'uk',
+                        'cldr' => 'uk',
+                        'wordpress' => 'uk',
+                    ],
+                    'isTranslatedByWordPress' => true,
+                ],
+                [
+                    'identifiers' => [
+                        'bcp47' => 'pt-PT-ao1990',
+                        'cldr' => 'pt_PT_ao1990',
+                        'wordpress' => 'pt_PT_ao90',
+                    ],
+                    'isTranslatedByWordPress' => false,
+                ],
             ]],
             $this->meta($this->served('GET', '/locales')),
         );
@@ -462,6 +488,37 @@ final class RestApiTest extends WordPressTestCase
         );
     }
 
+    /**
+     * the name that WordPress has for a locale leaves its extension out.
+     * the decimal separator of French is a comma
+     */
+    #[Test]
+    #[RequiresPhpExtension('intl')]
+    public function checksATagInALocaleWithAnExtensionByItsNameInWordPress(
+    ): void {
+        add_filter(
+            'zminna_locales',
+            static fn(array $locales): array => [
+                ...$locales,
+                new SiteLocale(
+                    Locale::fromIdentifier('fr-FR-u-nu-latn'),
+                    isTranslatedByWordPress: false,
+                ),
+            ],
+        );
+
+        $response = $this->served('GET', '/tag-previews', ['operationInput' => [
+            'tagText' => '((zminna source=' . InMemorySource::NAME
+                . ' key=quantity format=number format_decimals=2 /))',
+            'locale' => 'fr_FR',
+        ]]);
+
+        self::assertSame(
+            ['result' => ['value' => '12,00', 'reason' => null]],
+            $this->meta($response),
+        );
+    }
+
     #[Test]
     public function checksATagWithTheRequestData(): void
     {
@@ -520,40 +577,28 @@ final class RestApiTest extends WordPressTestCase
         );
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function localesOutsideTheSite(): iterable
+    {
+        yield 'locale that the site does not show its pages in' => ['fr_FR'];
+        yield 'text that names no locale' => ['en US'];
+    }
+
     #[Test]
-    public function refusesACheckInALocaleOutsideTheSite(): void
+    #[DataProvider('localesOutsideTheSite')]
+    public function refusesACheckInALocaleOutsideTheSite(string $locale): void
     {
         $response = $this->served('GET', '/tag-previews', ['operationInput' => [
             'tagText' => InMemorySource::tag('quantity'),
-            'locale' => 'fr_FR',
+            'locale' => $locale,
         ]]);
 
         self::assertSame(
             [
                 400,
                 'unknown_locale',
-                ['parameter' => 'operationInput[locale]'],
-            ],
-            self::firstError($response),
-        );
-    }
-
-    /**
-     * the query names the locale by its code,
-     * whose form the contract gives as a pattern
-     */
-    #[Test]
-    public function refusesACheckInALocaleThatIsNoLocaleCode(): void
-    {
-        $response = $this->served('GET', '/tag-previews', ['operationInput' => [
-            'tagText' => InMemorySource::tag('quantity'),
-            'locale' => 'en US',
-        ]]);
-
-        self::assertSame(
-            [
-                400,
-                'pattern_mismatch',
                 ['parameter' => 'operationInput[locale]'],
             ],
             self::firstError($response),
@@ -953,17 +998,31 @@ final class RestApiTest extends WordPressTestCase
         string $path,
         \Closure $body,
     ): void {
-        self::rewindBeforeInit();
-        $log = tempnam(sys_get_temp_dir(), 'zminna-test-log');
-        self::assertIsString($log);
-        $logBefore = ini_set('error_log', $log);
+        $response = $this->servedBeforeInit('POST', $path, $body());
 
-        try {
-            $response = $this->served('POST', $path, body: $body());
-        } finally {
-            ini_set('error_log', (string) $logBefore);
-            unlink($log);
-        }
+        self::assertSame([500, 'early_read', null], self::firstError($response));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function lists(): iterable
+    {
+        yield 'sources' => ['/sources'];
+        yield 'formatters' => ['/formatters'];
+        yield 'locales' => ['/locales'];
+        yield 'text attributes' => ['/text-attributes'];
+    }
+
+    /**
+     * a client would take an empty list for the list of the site
+     */
+    #[Test]
+    #[DataProvider('lists')]
+    public function refusesAListBeforeInitAsAFaultOfTheServer(
+        string $path,
+    ): void {
+        $response = $this->servedBeforeInit('GET', $path);
 
         self::assertSame([500, 'early_read', null], self::firstError($response));
     }
@@ -1247,6 +1306,31 @@ final class RestApiTest extends WordPressTestCase
         self::assertIsArray($document);
 
         return ['status' => $server->status, 'document' => $document];
+    }
+
+    /**
+     * serves the request before the end of `init`,
+     * and keeps the error of the server out of the log of the tests
+     *
+     * @param array<string, mixed>|null $body the members of `meta`
+     * @return array{status: int, document: array<mixed>}
+     */
+    private function servedBeforeInit(
+        string $method,
+        string $path,
+        ?array $body = null,
+    ): array {
+        self::rewindBeforeInit();
+        $log = tempnam(sys_get_temp_dir(), 'zminna-test-log');
+        self::assertIsString($log);
+        $logBefore = ini_set('error_log', $log);
+
+        try {
+            return $this->served($method, $path, body: $body);
+        } finally {
+            ini_set('error_log', (string) $logBefore);
+            unlink($log);
+        }
     }
 
     /**

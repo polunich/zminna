@@ -23,7 +23,7 @@ interface Hooks
 
     /**
      * what the filter `zminna_locales` returns
-     * for the locales found for the site
+     * for the locales found for the current site
      *
      * @param list<SiteLocale> $locales
      */

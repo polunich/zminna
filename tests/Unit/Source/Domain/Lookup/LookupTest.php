@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Domain\Lookup\ArgumentSet;
 use Polunich\Zminna\Source\Domain\Lookup\Context;
 use Polunich\Zminna\Source\Domain\Lookup\Lookup;
@@ -27,27 +28,33 @@ final class LookupTest extends TestCase
             'complete' => true,
         ];
 
-        $locale = new Locale('uk', isLoadedByWordPress: true);
+        $pageLocale = new PageLocale(
+            Locale::fromIdentifier('uk'),
+            isLoadedByWordPress: true,
+        );
 
         $lookup = new Lookup(
             $argumentSets,
-            new Context($locale, $requestData),
+            new Context($pageLocale, $requestData),
         );
 
         self::assertSame($argumentSets, $lookup->argumentSets());
         self::assertSame($requestData, $lookup->requestData());
-        self::assertSame($locale, $lookup->locale());
+        self::assertSame($pageLocale, $lookup->pageLocale());
     }
 
     #[Test]
-    public function hasTheLocaleOfWordPressAndNoRequestDataUnlessGiven(): void
+    public function hasTheBuiltInLocaleAndNoRequestDataUnlessGiven(): void
     {
         $lookup = new Lookup([new ArgumentSet(['id' => '1'])]);
 
         self::assertSame([], $lookup->requestData());
         self::assertEquals(
-            new Locale('en_US', isLoadedByWordPress: false),
-            $lookup->locale(),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: false,
+            ),
+            $lookup->pageLocale(),
         );
     }
 

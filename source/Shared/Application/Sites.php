@@ -19,6 +19,12 @@ interface Sites
     public function currentId(): int;
 
     /**
+     * the ID of the site that serves the request,
+     * which `switch_to_blog()` leaves as it is
+     */
+    public function servingId(): int;
+
+    /**
      * whether there is a site of the ID that is not deleted;
      * outside a network, whether it is the ID of the one site
      */

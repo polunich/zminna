@@ -9,7 +9,7 @@ use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Shared\Application\Lifecycle;
 
 /**
- * lists the locales that the site shows its pages in,
+ * lists the locales that the current site shows its pages in,
  * for an editor that offers them to an author
  *
  * @internal

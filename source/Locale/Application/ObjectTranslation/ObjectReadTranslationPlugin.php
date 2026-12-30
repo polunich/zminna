@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Locale\Application\ObjectTranslation;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 
 /**
@@ -30,7 +30,7 @@ interface ObjectReadTranslationPlugin extends TranslationPlugin
      * @return T
      */
     public function readIn(
-        Code $locale,
+        Locale $locale,
         ObjectType $type,
         \Closure $read,
     ): mixed;

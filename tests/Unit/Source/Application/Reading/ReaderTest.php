@@ -8,11 +8,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Polunich\Zminna\Locale\Application\CoreLocale;
-use Polunich\Zminna\Locale\Application\PageLocale;
+use Polunich\Zminna\Locale\Application\DeterminePageLocale;
 use Polunich\Zminna\Locale\Application\SiteLocales;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\Plugins;
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Application\Reading\FormatResult;
 use Polunich\Zminna\Source\Application\Reading\Reader;
 use Polunich\Zminna\Source\Application\Reading\RequestData;
@@ -269,17 +270,23 @@ final class ReaderTest extends TestCase
         $source = SourceSpy::echoing('acme/a');
         $reader = $this->reader($source);
         $reader->results([self::tag('acme/a', 'p')]);
-        $this->coreTranslations->determinedLocaleCode = 'de_DE';
+        $this->coreTranslations->determinedLocale = 'de-DE';
 
         $reader->results([self::tag('acme/a', 'p')]);
 
         self::assertEquals(
             [
-                new Locale('uk', isLoadedByWordPress: true),
-                new Locale('de_DE', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: true,
+                ),
+                new PageLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isLoadedByWordPress: false,
+                ),
             ],
             array_map(
-                static fn(Lookup $lookup): Locale => $lookup->locale(),
+                static fn(Lookup $lookup): PageLocale => $lookup->pageLocale(),
                 $source->lookups,
             ),
         );
@@ -291,15 +298,18 @@ final class ReaderTest extends TestCase
         $this->hooks->requestData = ['status' => 'available'];
         $source = SourceSpy::echoing('acme/a', ['status']);
         $reader = $this->reader($source);
-        $locale = new Locale('de_DE', isLoadedByWordPress: false);
+        $pageLocale = new PageLocale(
+            Locale::fromIdentifier('de-DE'),
+            isLoadedByWordPress: false,
+        );
 
         $results = $reader->results(
             [self::tag('acme/a', 'p')],
-            new Context($locale, ['status' => 'sold', 'page' => '2']),
+            new Context($pageLocale, ['status' => 'sold', 'page' => '2']),
         );
 
         self::assertSame(['key=p'], self::values($results));
-        self::assertSame($locale, $source->lookups[0]->locale());
+        self::assertSame($pageLocale, $source->lookups[0]->pageLocale());
         self::assertSame(['status' => 'sold'], $source->lookups[0]->requestData());
         self::assertSame(0, $this->hooks->requestDataCallCount);
         self::assertSame([], $this->localeHooks->pageLocaleArguments);
@@ -324,16 +334,25 @@ final class ReaderTest extends TestCase
             [],
         );
 
-        $german = new Locale('de_DE', isLoadedByWordPress: false);
+        $german = new PageLocale(
+            Locale::fromIdentifier('de-DE'),
+            isLoadedByWordPress: false,
+        );
 
         $reader->results([$tag]);
         $reader->results([$tag], new Context($german));
 
         self::assertEquals(
-            [new Locale('uk', isLoadedByWordPress: true), $german],
+            [
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: true,
+                ),
+                $german,
+            ],
             array_map(
-                static fn(Formatting $formatting): Locale
-                    => $formatting->locale(),
+                static fn(Formatting $formatting): PageLocale
+                    => $formatting->pageLocale(),
                 $formatter->formattings,
             ),
         );
@@ -635,10 +654,10 @@ final class ReaderTest extends TestCase
         $source = SourceSpy::echoing('acme/a');
         $reader = $this->reader($source);
         $reader->results([self::tag('acme/a', 'p')]);
-        $this->coreTranslations->determinedLocaleCode = 'de_DE';
+        $this->coreTranslations->determinedLocale = 'de-DE';
 
         $reader->results([self::tag('acme/a', 'p')]);
-        $this->coreTranslations->determinedLocaleCode = 'uk';
+        $this->coreTranslations->determinedLocale = 'uk';
         $reader->results([self::tag('acme/a', 'p')]);
 
         self::assertSame([['p'], ['p']], self::askedKeys($source));
@@ -737,18 +756,27 @@ final class ReaderTest extends TestCase
      */
     public static function contextsOfAnInnerRead(): iterable
     {
-        $ukrainian = new Locale('uk', isLoadedByWordPress: true);
+        $ukrainian = new PageLocale(
+            Locale::fromIdentifier('uk'),
+            isLoadedByWordPress: true,
+        );
 
         yield 'another locale' => [
             new Context(
-                new Locale('de', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('de'),
+                    isLoadedByWordPress: true,
+                ),
                 ['status' => 'sold'],
             ),
             1,
         ];
         yield 'the same locale as one that WordPress did not load' => [
             new Context(
-                new Locale('uk', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: false,
+                ),
                 ['status' => 'sold'],
             ),
             1,
@@ -794,7 +822,10 @@ final class ReaderTest extends TestCase
         $this->register($source);
 
         $results = $reader->results([$tag], new Context(
-            new Locale('uk', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('uk'),
+                isLoadedByWordPress: true,
+            ),
             ['status' => 'sold'],
         ));
 
@@ -881,7 +912,12 @@ final class ReaderTest extends TestCase
         ];
         $results = static fn(string $locale): ?array => $reader->results(
             $tags,
-            new Context(new Locale($locale, isLoadedByWordPress: false)),
+            new Context(
+                new PageLocale(
+                    Locale::fromIdentifier($locale),
+                    isLoadedByWordPress: false,
+                ),
+            ),
         );
 
         self::assertEquals(
@@ -890,11 +926,11 @@ final class ReaderTest extends TestCase
                 Result::withLocalizedValue('en_US=mug&de_DE=Tasse'),
                 Result::withoutValue(Reason::ValueNotFound),
             ],
-            $results('de_DE'),
+            $results('de-DE'),
         );
         self::assertEquals(
             Result::withValue('mug'),
-            $results('en_US')[0] ?? null,
+            $results('en-US')[0] ?? null,
         );
     }
 
@@ -1166,7 +1202,12 @@ final class ReaderTest extends TestCase
 
         $reader->results(
             [self::tag('acme/a', 'checked')],
-            new Context(new Locale('de_DE', isLoadedByWordPress: false)),
+            new Context(
+                new PageLocale(
+                    Locale::fromIdentifier('de-DE'),
+                    isLoadedByWordPress: false,
+                ),
+            ),
         );
         $reader->results([self::tag('acme/a', 'shown')]);
 
@@ -1233,17 +1274,19 @@ final class ReaderTest extends TestCase
                 $this->failureReports,
                 $this->placeholderReplacer,
             ),
-            new PageLocale(
+            new DeterminePageLocale(
                 new Plugins([], Extensions::calls()),
                 new SiteLocales(
                     new Plugins([], Extensions::calls()),
                     $this->coreTranslations,
                     $this->localeHooks,
                     $this->localeWrongUseReports,
+                    $this->sites,
                 ),
                 new CoreLocale($this->coreTranslations),
                 $this->localeHooks,
                 $this->localeWrongUseReports,
+                $this->sites,
             ),
             new Plugins($this->translationPlugins, Extensions::calls()),
             $this->sites,

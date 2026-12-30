@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Locale\Application\TranslationPlugin;
 
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 use Polunich\Zminna\Shared\Application\ExtensionCalls;
 
@@ -51,15 +51,15 @@ final readonly class Plugins
     }
 
     /**
-     * the code of the locale that the active plugin shows the current
-     * request in, or null where no plugin is active
+     * the locale that the active plugin shows the current request in,
+     * or null where no plugin is active
      * or the active one leaves the locale to WordPress
      */
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return $this->withActive(
-            static fn(?TranslationPlugin $plugin): ?Code
-                => $plugin?->pageLocaleCode(),
+            static fn(?TranslationPlugin $plugin): ?Locale
+                => $plugin?->pageLocale(),
         );
     }
 
@@ -95,7 +95,7 @@ final readonly class Plugins
      * that may hold its translations to several locales,
      * or the text as it is, where the active plugin keeps none in a text
      */
-    public function textIn(Code $locale, string $text): string
+    public function textIn(Locale $locale, string $text): string
     {
         return $this->withActive(
             static fn(?TranslationPlugin $plugin): string

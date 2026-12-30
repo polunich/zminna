@@ -7,15 +7,23 @@ namespace Polunich\Zminna\Tests\Unit\Shared\Application;
 use Polunich\Zminna\Shared\Application\Sites;
 
 /**
- * the first site of a network, unless a test sets another
+ * the first site of a network, which also serves the request,
+ * unless a test sets others
  */
 final class SitesStub implements Sites
 {
     public int $currentId = 1;
 
+    public int $servingId = 1;
+
     public function currentId(): int
     {
         return $this->currentId;
+    }
+
+    public function servingId(): int
+    {
+        return $this->servingId;
     }
 
     public function has(int $id): bool

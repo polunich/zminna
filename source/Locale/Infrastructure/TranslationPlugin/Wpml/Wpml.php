@@ -8,7 +8,8 @@ use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectReadTranslationPl
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslationPlugin;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChange;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChangeListener;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Infrastructure\LocaleNames;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginLocales;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\ReadFilterValues;
 use Polunich\Zminna\Shared\Application\HookCallbacks;
@@ -19,7 +20,6 @@ use Polunich\Zminna\Shared\Infrastructure\Database;
 /**
  * WPML, through its hooks:
  * its locales are those of the languages of `wpml_active_languages`,
- * each named by its `default_locale`,
  * and the locale of the page is that of the one
  * that `wpml_current_language` names.
  *
@@ -35,6 +35,11 @@ use Polunich\Zminna\Shared\Infrastructure\Database;
  */
 final readonly class Wpml implements ObjectReadTranslationPlugin, ObjectTranslationPlugin
 {
+    /**
+     * the key under which an active language holds the name of its locale
+     */
+    private const LOCALE_KEY = 'default_locale';
+
     /**
      * has a read get the term of the ID, not its translation
      */
@@ -61,29 +66,21 @@ final readonly class Wpml implements ObjectReadTranslationPlugin, ObjectTranslat
         return has_filter('wpml_current_language') !== false;
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         // the filter is the API of WPML
         // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
         $language = apply_filters('wpml_current_language', null);
-        $languages = self::activeLanguages();
 
-        if (
-            !is_string($language)
-            || !is_array($languages[$language] ?? null)
-        ) {
-            return null;
-        }
-
-        return Code::tryFrom(
-            $languages[$language]['default_locale'] ?? null,
-        );
+        return is_string($language)
+            ? self::localesByLanguage()[$language] ?? null
+            : null;
     }
 
     public function locales(): ?array
     {
         return PluginLocales::fromEntries(
-            'default_locale',
+            self::LOCALE_KEY,
             self::activeLanguages(),
         );
     }
@@ -97,15 +94,16 @@ final readonly class Wpml implements ObjectReadTranslationPlugin, ObjectTranslat
             $type,
             $ids,
         ): array {
-            $codes = self::codesByLanguage();
+            $locales = self::localesByLanguage();
             $translations = [];
 
             foreach ($ids as $id) {
                 $idsByLanguage = $this->element($type, $id)?->idsByLanguage();
 
                 foreach ($idsByLanguage ?? [] as $language => $translatedId) {
-                    if (isset($codes[$language])) {
-                        $translations[$id][$codes[$language]] = $translatedId;
+                    if (isset($locales[$language])) {
+                        $translations[$id][$translatedId]
+                            = $locales[$language];
                     }
                 }
             }
@@ -159,7 +157,7 @@ final readonly class Wpml implements ObjectReadTranslationPlugin, ObjectTranslat
     }
 
     public function readIn(
-        Code $locale,
+        Locale $locale,
         ObjectType $type,
         \Closure $read,
     ): mixed {
@@ -227,24 +225,17 @@ final readonly class Wpml implements ObjectReadTranslationPlugin, ObjectTranslat
     }
 
     /**
-     * the code of the locale of each active language, by its own code
+     * the locale of each active language,
+     * by the code that WPML has for the language
      *
-     * @return array<array-key, string>
+     * @return array<array-key, Locale>
      */
-    private static function codesByLanguage(): array
+    private static function localesByLanguage(): array
     {
-        $codes = [];
-
-        foreach (self::activeLanguages() ?? [] as $language => $entry) {
-            $name = is_array($entry) ? $entry['default_locale'] ?? null : null;
-            $code = Code::tryFrom($name);
-
-            if ($code !== null) {
-                $codes[$language] = $code->text();
-            }
-        }
-
-        return $codes;
+        return LocaleNames::localesFromEntries(
+            self::LOCALE_KEY,
+            self::activeLanguages(),
+        );
     }
 
     /**

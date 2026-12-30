@@ -6,7 +6,7 @@ namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlu
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\WpMultilang;
 use Polunich\Zminna\Shared\Domain\ObjectType;
 use Polunich\Zminna\Shared\Presentation\Hook\GuardedHookCallbacks;
@@ -27,7 +27,7 @@ final class WpMultilangTest extends WordPressTestCase
     #[Test]
     public function leavesTheLocaleOfThePageToWordPress(): void
     {
-        self::assertNull(self::wpMultilang([])->pageLocaleCode());
+        self::assertNull(self::wpMultilang([])->pageLocale());
     }
 
     /**
@@ -46,7 +46,7 @@ final class WpMultilangTest extends WordPressTestCase
         ])->locales();
 
         self::assertSame(
-            [['uk', true], ['de_DE', true]],
+            [['uk', true], ['de-DE', true]],
             LocaleRows::of($locales),
         );
     }
@@ -60,7 +60,7 @@ final class WpMultilangTest extends WordPressTestCase
     /**
      * the translations that a stored text holds, by language,
      * whether the site shows a text without a translation,
-     * and the text that shows in german
+     * and the text that shows in German
      *
      * @return iterable<string, array{mixed, string, string}>
      */
@@ -82,7 +82,11 @@ final class WpMultilangTest extends WordPressTestCase
             'yes',
             'mug',
         ];
-        yield 'no translations' => [null, 'yes', ''];
+        yield 'translations that are no array' => [
+            (object) $texts,
+            'yes',
+            '',
+        ];
     }
 
     #[Test]
@@ -96,7 +100,35 @@ final class WpMultilangTest extends WordPressTestCase
 
         self::assertSame(
             $text,
-            self::siteWithTexts($texts)->textIn(Code::from('de_DE'), '[:]'),
+            self::siteWithTexts($texts)->textIn(
+                Locale::fromIdentifier('de-DE'),
+                '[:]',
+            ),
+        );
+    }
+
+    #[Test]
+    public function takesTheTextOfALanguageForItsLocaleWithAnExtension(): void
+    {
+        self::assertSame(
+            'Tasse',
+            self::siteWithTexts(['en' => 'mug', 'de' => 'Tasse'])
+                ->textIn(Locale::fromIdentifier('de-DE-u-nu-latn'), '[:]'),
+        );
+    }
+
+    /**
+     * PHP turns the key `1` of an array into an integer
+     */
+    #[Test]
+    public function takesTheTextOfALanguageWhoseCodeIsInDigits(): void
+    {
+        self::assertSame(
+            'Tasse',
+            self::siteWithTexts(
+                ['en' => 'mug', '1' => 'Tasse'],
+                ['1' => ['translation' => 'de_DE']],
+            )->textIn(Locale::fromIdentifier('de-DE'), '[:]'),
         );
     }
 
@@ -106,7 +138,7 @@ final class WpMultilangTest extends WordPressTestCase
         self::assertSame(
             'mug',
             self::siteWithTexts(['en' => 'mug', 'de' => 'Tasse'])
-                ->textIn(Code::from('fr_FR'), '[:]'),
+                ->textIn(Locale::fromIdentifier('fr-FR'), '[:]'),
         );
     }
 
@@ -115,8 +147,10 @@ final class WpMultilangTest extends WordPressTestCase
      */
     public static function listsWithoutGerman(): iterable
     {
-        yield 'no array' => [false];
-        yield 'language that is no array' => [['de' => 'de_DE']];
+        $german = ['translation' => 'de_DE'];
+
+        yield 'no array' => [(object) ['de' => $german]];
+        yield 'language that is no array' => [['de' => (object) $german]];
     }
 
     #[Test]
@@ -127,7 +161,21 @@ final class WpMultilangTest extends WordPressTestCase
         self::assertSame(
             'mug',
             self::siteWithTexts(['en' => 'mug', 'de' => 'Tasse'], $languages)
-                ->textIn(Code::from('de_DE'), '[:]'),
+                ->textIn(Locale::fromIdentifier('de-DE'), '[:]'),
+        );
+    }
+
+    #[Test]
+    public function takesNoTextWhereTheDefaultLanguageIsNoText(): void
+    {
+        $wpMultilang = self::siteWithTexts(
+            ['en' => 'mug', 'de' => 'Tasse'],
+            defaultLanguage: ['en'],
+        );
+
+        self::assertSame(
+            '',
+            $wpMultilang->textIn(Locale::fromIdentifier('fr-FR'), '[:]'),
         );
     }
 
@@ -137,7 +185,7 @@ final class WpMultilangTest extends WordPressTestCase
         self::assertSame(
             'a mug',
             self::siteWithTexts(['en' => 'mug'])
-                ->textIn(Code::from('de_DE'), 'a mug'),
+                ->textIn(Locale::fromIdentifier('de-DE'), 'a mug'),
         );
     }
 
@@ -169,14 +217,17 @@ final class WpMultilangTest extends WordPressTestCase
         self::assertSame(
             [],
             $wpMultilang
-                ->readIn(Code::from('de_DE'), ObjectType::Term, $setting),
+                ->readIn(
+                    Locale::fromIdentifier('de-DE'),
+                    ObjectType::Term,
+                    $setting,
+                ),
         );
         self::assertSame(['name' => []], $setting());
     }
 
     /**
-     * a site whose default language is english,
-     * where the stored text `[:]` holds the translations
+     * a site where the stored text `[:]` holds the translations
      *
      * @param mixed $texts by language
      */
@@ -186,10 +237,12 @@ final class WpMultilangTest extends WordPressTestCase
             'en' => ['translation' => 'en_US'],
             'de' => ['translation' => 'de_DE'],
         ],
+        mixed $defaultLanguage = 'en',
     ): WpMultilang {
         return self::wpMultilangOver(new PluginFunctionsSpy([
             'wpm_get_languages' => static fn(): mixed => $languages,
-            'wpm_get_default_language' => static fn(): string => 'en',
+            'wpm_get_default_language' => static fn(): mixed
+                => $defaultLanguage,
             'wpm_is_ml_string' => static fn(string $text): bool
                 => $text === '[:]',
             'wpm_string_to_ml_array' => static fn(): mixed => $texts,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Locale\Application\TranslationPlugin;
 
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 
 /**
  * a translation plugin that keeps the translations of a text
@@ -15,9 +15,10 @@ use Polunich\Zminna\Locale\Domain\Code;
 interface MultilingualTextTranslationPlugin extends TranslationPlugin
 {
     /**
-     * the text of the locale out of a stored text,
+     * the text that serves the locale (see `LocaleMatcher`)
+     * out of a stored text,
      * or what the plugin shows in place of a missing translation.
      * a text without the marks of the plugin comes back as it is
      */
-    public function textIn(Code $locale, string $text): string;
+    public function textIn(Locale $locale, string $text): string;
 }

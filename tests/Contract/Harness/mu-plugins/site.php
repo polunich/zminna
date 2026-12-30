@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 
 /*
@@ -20,9 +21,12 @@ add_action('init', static function (): void {
 add_filter('pre_wp_mail', '__return_true');
 
 /*
- * GTranslate names no locale of the site, so the site names the german one
+ * GTranslate lists no locales, so the site adds the German one
  */
 add_filter('zminna_locales', static fn(array $locales): array
     => class_exists('GTranslate', false)
-        ? [...$locales, new SiteLocale('de', isTranslatedByWordPress: false)]
+        ? [...$locales, new SiteLocale(
+            Locale::fromIdentifier('de'),
+            isTranslatedByWordPress: false,
+        )]
         : $locales);

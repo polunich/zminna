@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Tests\Integration\Source\Infrastructure\Formatting;
 
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuDates;
-use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumbers;
+use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumberingSystems;
+use Polunich\Zminna\Source\Infrastructure\WordPressFailureReports;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 
-/**
- * runs where intl is loaded, as the image of the tests holds it
- */
+#[RequiresPhpExtension('intl')]
 final class IcuDatesTest extends WordPressTestCase
 {
     /**
@@ -24,8 +24,11 @@ final class IcuDatesTest extends WordPressTestCase
     {
         $marks = str_repeat('.', 100_000);
 
-        $text = (new IcuDates(new IcuNumbers()))->patternText(
-            new Locale('uk', isLoadedByWordPress: false),
+        $dates = new IcuDates(
+            new IcuNumberingSystems(new WordPressFailureReports()),
+        );
+        $text = $dates->patternText(
+            Locale::fromIdentifier('uk'),
             new \DateTimeImmutable('2026-03-05 00:00:00 UTC'),
             new \DateTimeZone('UTC'),
             "j{$marks}F",

@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Domain\Lookup;
 
-use Polunich\Zminna\Locale\Domain\Code;
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Domain\MessageValue;
 
 /**
@@ -23,14 +22,16 @@ final readonly class Lookup
      */
     private array $argumentSets;
 
+    private Context $context;
+
     /**
      * @api
      *
      * @param list<ArgumentSet> $argumentSets the argument sets, each once,
      *        in the order of their first tag
-     * @param Context $context the locale, and the request data
+     * @param Context|null $context the locale, and the request data
      *        under the keys the source needs;
-     *        by default `en_US`,
+     *        null for `en-US`,
      *        as a locale that WordPress did not load for the request,
      *        and no request data
      *
@@ -38,9 +39,7 @@ final readonly class Lookup
      */
     public function __construct(
         array $argumentSets,
-        private Context $context = new Context(
-            new Locale(Code::DEFAULT, isLoadedByWordPress: false),
-        ),
+        ?Context $context = null,
     ) {
         foreach ($argumentSets as $argumentSet) {
             if (!$argumentSet instanceof ArgumentSet) {
@@ -55,6 +54,8 @@ final readonly class Lookup
         }
 
         $this->argumentSets = array_values($argumentSets);
+        $this->context = $context
+            ?? new Context(PageLocale::builtIntoWordPress());
     }
 
     /**
@@ -84,8 +85,8 @@ final readonly class Lookup
      * the locale that the visitor sees the value in,
      * with whether WordPress loaded it for the request
      */
-    public function locale(): Locale
+    public function pageLocale(): PageLocale
     {
-        return $this->context->locale();
+        return $this->context->pageLocale();
     }
 }

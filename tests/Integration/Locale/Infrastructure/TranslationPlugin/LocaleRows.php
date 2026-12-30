@@ -7,7 +7,8 @@ namespace Polunich\Zminna\Tests\Integration\Locale\Infrastructure\TranslationPlu
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 
 /**
- * locales as rows of their code and whether WordPress translates them,
+ * locales as rows of their identifier
+ * and whether WordPress translates them,
  * which an assertion compares at once
  */
 final class LocaleRows
@@ -24,9 +25,9 @@ final class LocaleRows
         }
 
         return array_map(
-            static fn(SiteLocale $locale): array => [
-                $locale->code(),
-                $locale->isTranslatedByWordPress(),
+            static fn(SiteLocale $siteLocale): array => [
+                $siteLocale->locale()->identifier(),
+                $siteLocale->isTranslatedByWordPress(),
             ],
             $locales,
         );

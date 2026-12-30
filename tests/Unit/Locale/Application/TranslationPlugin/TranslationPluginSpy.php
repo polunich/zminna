@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Unit\Locale\Application\TranslationPlugin;
 
 use Polunich\Zminna\Locale\Application\TranslationPlugin\TranslationPlugin;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Domain\SiteLocale;
 
 /**
@@ -14,7 +14,7 @@ use Polunich\Zminna\Locale\Domain\SiteLocale;
  */
 final class TranslationPluginSpy implements TranslationPlugin
 {
-    public int $pageLocaleCodeCallCount = 0;
+    public int $pageLocaleCallCount = 0;
 
     public int $localesCallCount = 0;
 
@@ -23,14 +23,14 @@ final class TranslationPluginSpy implements TranslationPlugin
      *
      * @var (\Closure(): void)|null
      */
-    public ?\Closure $pageLocaleCodeListener = null;
+    public ?\Closure $pageLocaleListener = null;
 
     /**
      * @param list<SiteLocale>|null $locales
      */
     public function __construct(
         public bool $isActive = true,
-        public ?string $pageLocaleCode = null,
+        public ?string $pageLocale = null,
         public ?array $locales = null,
     ) {}
 
@@ -39,17 +39,17 @@ final class TranslationPluginSpy implements TranslationPlugin
         return $this->isActive;
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
-        $this->pageLocaleCodeCallCount++;
+        $this->pageLocaleCallCount++;
 
-        if ($this->pageLocaleCodeListener !== null) {
-            ($this->pageLocaleCodeListener)();
+        if ($this->pageLocaleListener !== null) {
+            ($this->pageLocaleListener)();
         }
 
-        return $this->pageLocaleCode === null
+        return $this->pageLocale === null
             ? null
-            : Code::from($this->pageLocaleCode);
+            : Locale::fromIdentifier($this->pageLocale);
     }
 
     public function locales(): ?array

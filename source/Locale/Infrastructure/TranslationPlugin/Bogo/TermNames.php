@@ -6,7 +6,9 @@ namespace Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo;
 
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChange;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChangeListener;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\IdentifierStandard;
+use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Infrastructure\LocaleNames;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\StaticProperty;
 use Polunich\Zminna\Shared\Application\HookCallbacks;
@@ -28,7 +30,7 @@ final readonly class TermNames
 {
     /**
      * the names, as `Bogo_POMO` keeps them,
-     * by the ID of the site and the code of the locale;
+     * by the ID of the site and the identifier of the locale;
      * null for a locale without a file
      *
      * @var RuntimeCachedObject<\ArrayObject<string, mixed>>
@@ -85,7 +87,7 @@ final readonly class TermNames
      *
      * @return T
      */
-    public function readIn(Code $locale, \Closure $read): mixed
+    public function readIn(Locale $locale, \Closure $read): mixed
     {
         if (!$this->loadedNames->exists()) {
             return $read();
@@ -106,10 +108,10 @@ final readonly class TermNames
      * the names in the locale, read once in a request.
      * it leaves other names loaded than it found
      */
-    private function namesIn(Code $locale): mixed
+    private function namesIn(Locale $locale): mixed
     {
         $namesByLocale = $this->namesByLocale->current();
-        $key = "{$this->sites->currentId()} {$locale->text()}";
+        $key = "{$this->sites->currentId()} {$locale->identifier()}";
 
         if (!$namesByLocale->offsetExists($key)) {
             $this->loadedNames->setValue(null);
@@ -130,23 +132,16 @@ final readonly class TermNames
     }
 
     /**
-     * the name by which Bogo knows the locale, or its code for one
+     * the name by which Bogo knows the locale,
+     * or the name that WordPress has for one
      * that Bogo does not show the site in
      */
-    private function localeName(Code $locale): string
+    private function localeName(Locale $locale): string
     {
         $names = $this->functions->call('bogo_available_locales');
 
-        foreach (is_array($names) ? $names : [] as $name) {
-            if (
-                is_string($name)
-                && Code::tryFrom($name)?->equals($locale) === true
-            ) {
-                return $name;
-            }
-        }
-
-        return $locale->text();
+        return LocaleNames::nameOf($locale, $names)
+            ?? $locale->identifier(IdentifierStandard::WordPress);
     }
 
     /**

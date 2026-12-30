@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure\Formatting;
 
-use Locale as IntlLocale;
 use Polunich\Zminna\Locale\Domain\Locale;
 
 /**
@@ -20,21 +19,19 @@ use Polunich\Zminna\Locale\Domain\Locale;
 final class IcuLocales
 {
     /**
-     * @var array<string, bool>
-     */
-    private array $holdsByCode = [];
-
-    /**
      * whether intl is loaded and the data of ICU hold the locale
-     * or a more general one, such as `de_DE` for `de_DE_formal`.
-     * for any other, ICU gives data of another language or of none (`bundle()`)
+     * or a more general one, such as `de-DE` for `de-DE-formal`.
+     * for any other, ICU gives data of another language or of none,
+     * which `bundle()` tells.
+     * a locale that names no language is not held either:
+     * ICU gives it the data of its root,
+     * with a warning in some of its versions and without one in others
      */
     public function holds(Locale $locale): bool
     {
-        $code = $locale->code();
-
-        return $this->holdsByCode[$code]
-            ??= extension_loaded('intl') && self::hasBundle($code);
+        return $locale->hasLanguage()
+            && extension_loaded('intl')
+            && self::hasBundle($locale->identifier());
     }
 
     /**
@@ -59,18 +56,14 @@ final class IcuLocales
     }
 
     /**
-     * whether the data of ICU hold the locale of the code:
-     * the code names a language and has a bundle.
-     * false for a code that intl refuses
+     * whether ICU has a bundle for the locale of the identifier
+     * or for a more general one.
+     * false for an identifier that intl refuses
      */
-    private static function hasBundle(string $code): bool
+    private static function hasBundle(string $identifier): bool
     {
         try {
-            $language = IntlLocale::getPrimaryLanguage($code);
-
-            return $language !== null
-                && $language !== ''
-                && self::bundle($code) !== null;
+            return self::bundle($identifier) !== null;
         } catch (\IntlException) {
             return false;
         }

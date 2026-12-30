@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Polunich\Zminna\Tests\Integration\Source\Infrastructure\Formatting;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Source\Domain\Description\Parameter;
 use Polunich\Zminna\Source\Domain\Formatting\Decimal;
 use Polunich\Zminna\Source\Domain\Formatting\Formatting;
@@ -16,7 +18,7 @@ use Polunich\Zminna\Source\Infrastructure\Formatting\DateTimeFieldSet;
 use Polunich\Zminna\Source\Infrastructure\Formatting\DateTimeFormatter;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuDates;
 use Polunich\Zminna\Source\Infrastructure\Formatting\IcuLocales;
-use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumbers;
+use Polunich\Zminna\Source\Infrastructure\Formatting\IcuNumberingSystems;
 use Polunich\Zminna\Source\Infrastructure\WordPressFailureReports;
 use Polunich\Zminna\Tests\Integration\Harness\WordPressTestCase;
 
@@ -168,13 +170,17 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             $value,
             ['pattern' => 'Y-m-d_H.i'],
-            new Locale('en_US', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: true,
+            ),
         ));
 
         self::assertSame($text, $result->value());
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('dates')]
     public function formatsADateInTheTimeZoneOfTheSiteThroughIcu(
         string|\DateTimeInterface $value,
@@ -183,7 +189,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             $value,
             ['pattern' => 'Y-m-d_H.i'],
-            new Locale('en_US', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: false,
+            ),
         ));
 
         self::assertSame($text, $result->value());
@@ -206,7 +215,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             $post->post_date,
             ['pattern' => 'Y-m-d_H.i'],
-            new Locale('en_US', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: true,
+            ),
         ));
 
         self::assertSame(get_the_date('Y-m-d_H.i', $post), $result->value());
@@ -241,6 +253,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('patternsOfDatesLongAgoAndFractions')]
     public function agreesOnADateThroughWordPressAndThroughIcu(
         string $value,
@@ -252,7 +265,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
                 => self::formatter()->format(new Formatting(
                     $value,
                     ['pattern' => $pattern],
-                    new Locale('en_US', $isLoadedByWordPress),
+                    new PageLocale(
+                        Locale::fromIdentifier('en-US'),
+                        $isLoadedByWordPress,
+                    ),
                 ))->value(),
             [true, false],
         );
@@ -275,6 +291,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('datesInZonesOfOtherRules')]
     public function countsTheTimeOfTheSiteByTheRulesOfPhp(
         string $timezone,
@@ -288,7 +305,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             $date,
             ['pattern' => 'Y-m-d_H.i_A'],
-            new Locale('en_US', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: false,
+            ),
         ));
 
         self::assertSame("{$date}_00.00_AM", $result->value());
@@ -304,6 +324,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('yearsBeforeTheFirstOne')]
     public function writesTheYearBeforeTheFirstOneThroughIcuAsPhp(
         string $date,
@@ -312,7 +333,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             new \DateTimeImmutable($date),
             ['pattern' => 'Y-m-d_y'],
-            new Locale('en_US', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: false,
+            ),
         ));
 
         self::assertSame($text, $result->value());
@@ -329,7 +353,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             new \DateTimeImmutable('2026-03-01 12:00:00.123456'),
             [],
-            new Locale('en_US', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('en-US'),
+                isLoadedByWordPress: true,
+            ),
         ));
 
         self::assertSame('1 vu 123 \\123456', $result->value());
@@ -358,7 +385,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
             new Formatting(
                 self::evening(),
                 [],
-                new Locale('en_US', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('en-US'),
+                    isLoadedByWordPress: true,
+                ),
             ),
         );
 
@@ -388,7 +418,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
             new Formatting(
                 self::evening(),
                 [],
-                new Locale('en_US', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('en-US'),
+                    isLoadedByWordPress: true,
+                ),
             ),
         );
 
@@ -419,7 +452,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
             new Formatting(
                 $comment->comment_date,
                 [],
-                new Locale('uk', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: true,
+                ),
             ),
         );
 
@@ -441,6 +477,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('fieldSets')]
     public function takesThePatternOfTheTagInPlaceOfTheDefault(
         DateTimeFieldSet $fieldSet,
@@ -450,7 +487,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
                 => self::formatter($fieldSet)->format(new Formatting(
                     self::evening(),
                     ['pattern' => 'd.m.Y G.i'],
-                    new Locale('en_US', $isLoadedByWordPress),
+                    new PageLocale(
+                        Locale::fromIdentifier('en-US'),
+                        $isLoadedByWordPress,
+                    ),
                 ))->value(),
             [true, false],
         );
@@ -459,6 +499,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     public function showsTheStartOfTheDayOfADateWithoutATime(): void
     {
         $texts = array_map(
@@ -467,7 +508,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
                     new Formatting(
                         '2026-03-01',
                         [],
-                        new Locale('uk', $isLoadedByWordPress),
+                        new PageLocale(
+                            Locale::fromIdentifier('uk'),
+                            $isLoadedByWordPress,
+                        ),
                     ),
                 )->value(),
             [true, false],
@@ -485,7 +529,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
             new Formatting(
                 '2026-03-01',
                 [],
-                new Locale('uk', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('uk'),
+                    isLoadedByWordPress: true,
+                ),
             ),
         );
 
@@ -517,14 +564,14 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $arabicDate = "\u{0660}\u{0661}.\u{0660}\u{0663}."
             . "\u{0662}\u{0660}\u{0662}\u{0666}";
 
-        yield 'long date of German' => ['de_DE', null, "1. {$march} 2026"];
+        yield 'long date of German' => ['de-DE', null, "1. {$march} 2026"];
         yield 'long date of Ukrainian' => [
             'uk',
             null,
             "1 {$ukrainianMarch} 2026\u{202F}{$ukrainianYear}",
         ];
         yield 'Gregorian year in the digits of Persian' => [
-            'fa_IR',
+            'fa-IR',
             null,
             $persianDate,
         ];
@@ -536,8 +583,33 @@ final class DateTimeFormatterTest extends WordPressTestCase
             "1 \u{0E21}\u{0E35}\u{0E19}\u{0E32}\u{0E04}\u{0E21}"
                 . " \u{0E04}.\u{0E28}. 2026",
         ];
+        yield 'Gregorian calendar in a locale that names another one' => [
+            'th-u-ca-buddhist',
+            null,
+            "1 \u{0E21}\u{0E35}\u{0E19}\u{0E32}\u{0E04}\u{0E21}"
+                . " \u{0E04}.\u{0E28}. 2026",
+        ];
+        // ICU writes these numerals by rules:
+        // 2026 as two thousand two ten six, and 26 as two ten six.
+        // in the long date the word for its unit follows each number
+        yield 'long date in Japanese numerals' => [
+            'ja-JP-u-nu-jpan',
+            null,
+            "\u{4E8C}\u{5343}\u{4E8C}\u{5341}\u{516D}\u{5E74}"
+                . "\u{4E09}\u{6708}\u{4E00}\u{65E5}",
+        ];
+        yield 'number of PHP in Japanese numerals' => [
+            'ja-JP-u-nu-jpan',
+            'y/n',
+            "\u{4E8C}\u{5341}\u{516D}/\u{4E09}",
+        ];
+        yield 'number of PHP in the digits that the locale names' => [
+            'ja-JP-u-nu-hanidec',
+            'y/n',
+            "\u{4E8C}\u{516D}/\u{4E09}",
+        ];
         yield 'variant of a locale of the data' => [
-            'de_DE_formal',
+            'de-DE-formal',
             null,
             "1. {$march} 2026",
         ];
@@ -592,7 +664,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
             "1 de mar\u{00E7} de 2026",
         ];
         yield 'backslashes, and characters outside ASCII after them' => [
-            'en_US',
+            'en-US',
             "j \\\\ \\\u{0446}\u{0446} \\",
             "1 \\ \u{0446}\u{0446} \\",
         ];
@@ -602,38 +674,38 @@ final class DateTimeFormatterTest extends WordPressTestCase
             "{$ukrainianShortSunday}.1.{$ukrainianShortMonth}",
         ];
         yield 'short month of German after its day' => [
-            'de_DE',
+            'de-DE',
             'j. M',
             "1. {$march}",
         ];
-        yield 'short day of German standing alone' => ['de_DE', 'D', 'So'];
+        yield 'short day of German standing alone' => ['de-DE', 'D', 'So'];
         yield 'short month of German standing alone' => [
-            'de_DE',
+            'de-DE',
             'M',
             "M\u{00E4}r",
         ];
         yield 'letters of one field of ICU side by side' => [
-            'en_US',
+            'en-US',
             'nm.dj.yy.DD.FM',
             '303.011.2626.SunSun.MarchMar',
         ];
-        yield 'digits of Arabic in Egypt' => ['ar_EG', 'd.m.Y', $arabicDate];
+        yield 'digits of Arabic in Egypt' => ['ar-EG', 'd.m.Y', $arabicDate];
         yield 'letters that PHP writes and characters that stay' => [
-            'en_US',
+            'en-US',
             'N_e_q',
             '7_Europe/Kyiv_q',
         ];
         yield 'hours on the clock of twelve' => [
-            'en_US',
+            'en-US',
             'g.i.A',
             '12.00.AM',
         ];
         yield 'hours with and without a leading zero' => [
-            'en_US',
+            'en-US',
             'G.H.g.h',
             '0.00.12.12',
         ];
-        yield 'half of the day in small letters' => ['en_US', 'g.a', '12.am'];
+        yield 'half of the day in small letters' => ['en-US', 'g.a', '12.am'];
         yield 'half of the day of Ukrainian in capitals' => [
             'uk',
             'g.A',
@@ -647,9 +719,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('localeDates')]
     public function formatsADateInTheDataOfIcu(
-        string $locale,
+        string $identifier,
         ?string $pattern,
         string $text,
     ): void {
@@ -658,11 +731,67 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             '2026-03-01',
             $pattern === null ? [] : ['pattern' => $pattern],
-            new Locale($locale, isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier($identifier),
+                isLoadedByWordPress: false,
+            ),
         ));
 
         self::assertSame($text, $result->value());
         self::assertSame([], $reports->calls);
+    }
+
+    /**
+     * the digits of Arabic in Egypt are the Arabic-Indic ones
+     *
+     * @return iterable<string, array{array<string, string>, string}>
+     */
+    public static function datesInDefaultDigits(): iterable
+    {
+        // the first of March, "mars", and the year
+        yield 'long date' => [
+            [],
+            "\u{0661} \u{0645}\u{0627}\u{0631}\u{0633}"
+                . " \u{0662}\u{0660}\u{0662}\u{0666}",
+        ];
+        yield 'pattern' => [
+            ['pattern' => 'y/n'],
+            "\u{0662}\u{0666}/\u{0663}",
+        ];
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[Test]
+    #[RequiresPhpExtension('intl')]
+    #[DataProvider('datesInDefaultDigits')]
+    public function formatsADateInTheDefaultDigitsForASystemThatIcuDoesNotKnow(
+        array $arguments,
+        string $text,
+    ): void {
+        $reports = self::reportsOf('wp_trigger_error_run');
+        $formatter = self::formatter();
+        $texts = [];
+
+        self::triggeredErrors(
+            static function () use ($formatter, $arguments, &$texts): void {
+                $texts[] = $formatter->format(new Formatting(
+                    '2026-03-01',
+                    $arguments,
+                    new PageLocale(
+                        Locale::fromIdentifier('ar-EG-u-nu-zzzz'),
+                        isLoadedByWordPress: false,
+                    ),
+                ))->value();
+            },
+        );
+
+        self::assertSame([$text], $texts);
+        self::assertSame(
+            [IcuNumberingSystems::class . '::dateLocale'],
+            array_column($reports->calls, 0),
+        );
     }
 
     /**
@@ -675,10 +804,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
             . "\u{044F} 2026\u{202F}\u{0440}.";
 
         yield 'time of Ukrainian' => [DateTimeFieldSet::Time, 'uk', '18:30'];
-        yield 'time of Danish' => [DateTimeFieldSet::Time, 'da_DK', '18.30'];
+        yield 'time of Danish' => [DateTimeFieldSet::Time, 'da-DK', '18.30'];
         yield 'time of Persian in its digits' => [
             DateTimeFieldSet::Time,
-            'fa_IR',
+            'fa-IR',
             "\u{06F1}\u{06F8}:\u{06F3}\u{06F0}",
         ];
         yield 'date and time of Ukrainian' => [
@@ -688,7 +817,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
         ];
         yield 'date and time of German' => [
             DateTimeFieldSet::DateAndTime,
-            'de_DE',
+            'de-DE',
             "1. M\u{00E4}rz 2026 um 18:30",
         ];
         yield 'date and time of Japanese' => [
@@ -699,17 +828,21 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('localeTimes')]
     public function formatsATimeInTheDataOfIcu(
         DateTimeFieldSet $fieldSet,
-        string $locale,
+        string $identifier,
         string $text,
     ): void {
         $result = self::formatter($fieldSet)->format(
             new Formatting(
                 self::evening(),
                 [],
-                new Locale($locale, isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier($identifier),
+                    isLoadedByWordPress: false,
+                ),
             ),
         );
 
@@ -721,13 +854,17 @@ final class DateTimeFormatterTest extends WordPressTestCase
      * "maanantaina", on Monday
      */
     #[Test]
+    #[RequiresPhpExtension('intl')]
     public function namesADayOfTheWeekAsItStandsAlone(): void
     {
         $result = self::formatter()->format(
             new Formatting(
                 '2026-03-02',
                 ['pattern' => 'l'],
-                new Locale('fi', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('fi'),
+                    isLoadedByWordPress: false,
+                ),
             ),
         );
 
@@ -764,6 +901,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
      * which ICU writes its own fields of a date in
      */
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('numbersThatPhpWrites')]
     public function writesANumberOfPhpInTheDigitsOfTheLocale(
         string $pattern,
@@ -772,7 +910,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             new \DateTimeImmutable('2024-12-30 13:14:15.123456', wp_timezone()),
             ['pattern' => $pattern],
-            new Locale('fa_IR', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('fa-IR'),
+                isLoadedByWordPress: false,
+            ),
         ));
 
         self::assertSame(self::inPersianDigits($number), $result->value());
@@ -800,6 +941,7 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('textsOfEveryLocale')]
     public function writesTheTimeZoneAndAWholeDateAsPhpWritesThem(
         string $pattern,
@@ -808,7 +950,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
         $result = self::formatter()->format(new Formatting(
             new \DateTimeImmutable('2024-12-30 13:14:15.123456', wp_timezone()),
             ['pattern' => $pattern],
-            new Locale('fa_IR', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('fa-IR'),
+                isLoadedByWordPress: false,
+            ),
         ));
 
         self::assertSame($text, $result->value());
@@ -816,38 +961,34 @@ final class DateTimeFormatterTest extends WordPressTestCase
 
     /**
      * a site may take an offset from UTC for its time zone,
-     * and PHP then writes the name of the time zone in digits
+     * whose name in PHP then holds digits:
+     * the numbering system of the locale leaves them as they are
      */
     #[Test]
+    #[RequiresPhpExtension('intl')]
     public function writesATimeZoneThatIsAnOffsetAsPhpWritesIt(): void
     {
         add_filter(
             'pre_option_timezone_string',
             static fn(): string => '+02:00',
         );
-        $date = new \DateTimeImmutable('2024-12-30 13:14:15', wp_timezone());
 
         $result = self::formatter()->format(
             new Formatting(
-                $date,
+                new \DateTimeImmutable('2024-12-30 13:14:15', wp_timezone()),
                 ['pattern' => 'e_T'],
-                new Locale('fa_IR', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('fa-IR'),
+                    isLoadedByWordPress: false,
+                ),
             ),
         );
 
-        self::assertSame($date->format('e_T'), $result->value());
-        self::assertStringStartsWith('+02:00_', $date->format('e_T'));
-        self::assertMatchesRegularExpression(
-            '/_[^_]*[0-9]/',
-            $date->format('e_T'),
-        );
+        self::assertSame('+02:00_GMT+0200', $result->value());
     }
 
-    /**
-     * the data of ICU do not hold `arg`,
-     * and WordPress did not load it for the request
-     */
     #[Test]
+    #[RequiresPhpExtension('intl')]
     public function formatsThroughWordPressWithoutDataAndReports(): void
     {
         $formatter = self::formatter();
@@ -859,7 +1000,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
                     new Formatting(
                         '2026-03-01',
                         [],
-                        new Locale('arg', isLoadedByWordPress: false),
+                        new PageLocale(
+                            Locale::fromIdentifier('arg-ES'),
+                            isLoadedByWordPress: false,
+                        ),
                     ),
                 );
             },
@@ -868,7 +1012,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
             new Formatting(
                 '2026-03-01',
                 [],
-                new Locale('arg', isLoadedByWordPress: false),
+                new PageLocale(
+                    Locale::fromIdentifier('arg-ES'),
+                    isLoadedByWordPress: false,
+                ),
             ),
         );
 
@@ -877,8 +1024,9 @@ final class DateTimeFormatterTest extends WordPressTestCase
             [[
                 'level' => E_USER_NOTICE,
                 'message' => DateTimeFormatter::class . '::format(): numbers,'
-                    . ' dates and times in the locale arg show as in the locale en_US,'
-                    . ' since WordPress did not load arg for the request'
+                    . ' dates and times in the locale arg-ES show as in the'
+                    . ' locale en-US, since WordPress did not load arg-ES for'
+                    . ' the request'
                     . ' and the data of ICU of the extension intl do not hold'
                     . ' it. a version of ICU that holds the locale shows them in'
                     . ' the locale, and so does a translation of WordPress in it'
@@ -887,6 +1035,42 @@ final class DateTimeFormatterTest extends WordPressTestCase
             $errors,
         );
         self::assertCount(1, $reports->calls);
+    }
+
+    #[Test]
+    public function formatsThroughWordPressWithoutIntlAndReports(): void
+    {
+        self::skipWithIntl();
+        $formatter = self::formatter();
+        $result = null;
+
+        $errors = self::triggeredErrors(
+            static function () use ($formatter, &$result): void {
+                $result = $formatter->format(new Formatting(
+                    '2026-03-01',
+                    [],
+                    new PageLocale(
+                        Locale::fromIdentifier('de-DE'),
+                        isLoadedByWordPress: false,
+                    ),
+                ));
+            },
+        );
+
+        self::assertInstanceOf(Result::class, $result);
+        self::assertSame('1 March 2026', $result->value());
+        self::assertSame(
+            [[
+                'level' => E_USER_NOTICE,
+                'message' => DateTimeFormatter::class . '::format(): numbers,'
+                    . ' dates and times in the locale de-DE show as in the'
+                    . ' locale en-US, since WordPress did not load de-DE for'
+                    . ' the request and the extension intl, which holds the'
+                    . ' data of locales, is not loaded. load the extension'
+                    . ' intl.',
+            ]],
+            $errors,
+        );
     }
 
     /**
@@ -925,7 +1109,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
             new Formatting(
                 '2026-03-01',
                 [],
-                new Locale('en_US', isLoadedByWordPress: true),
+                new PageLocale(
+                    Locale::fromIdentifier('en-US'),
+                    isLoadedByWordPress: true,
+                ),
             ),
         );
 
@@ -947,7 +1134,10 @@ final class DateTimeFormatterTest extends WordPressTestCase
                 $result = $formatter->format(new Formatting(
                     '2026-03-01',
                     [],
-                    new Locale('arg', isLoadedByWordPress: false),
+                    new PageLocale(
+                        Locale::fromIdentifier('arg'),
+                        isLoadedByWordPress: false,
+                    ),
                 ));
             },
         );
@@ -1017,22 +1207,29 @@ final class DateTimeFormatterTest extends WordPressTestCase
     }
 
     /**
-     * the data of ICU hold `de_DE` and not `arg`
-     *
-     * @return iterable<string, array{Locale, bool}>
+     * @return iterable<string, array{PageLocale, bool}>
      */
     public static function localesOfTheText(): iterable
     {
         yield 'loaded by WordPress' => [
-            new Locale('arg', isLoadedByWordPress: true),
+            new PageLocale(
+                Locale::fromIdentifier('arg'),
+                isLoadedByWordPress: true,
+            ),
             true,
         ];
         yield 'of the data of ICU' => [
-            new Locale('de_DE', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('de-DE'),
+                isLoadedByWordPress: false,
+            ),
             true,
         ];
         yield 'of neither' => [
-            new Locale('arg', isLoadedByWordPress: false),
+            new PageLocale(
+                Locale::fromIdentifier('arg'),
+                isLoadedByWordPress: false,
+            ),
             false,
         ];
     }
@@ -1042,18 +1239,23 @@ final class DateTimeFormatterTest extends WordPressTestCase
      * is not in the one that was asked for
      */
     #[Test]
+    #[RequiresPhpExtension('intl')]
     #[DataProvider('localesOfTheText')]
     public function tellsWhetherItsTextIsInTheLocale(
-        Locale $locale,
+        PageLocale $pageLocale,
         bool $isLocalized,
     ): void {
         $formatter = self::formatter();
         $result = null;
 
         self::triggeredErrors(
-            static function () use ($formatter, $locale, &$result): void {
+            static function () use (
+                $formatter,
+                $pageLocale,
+                &$result,
+            ): void {
                 $result = $formatter
-                    ->format(new Formatting('2026-03-01', [], $locale));
+                    ->format(new Formatting('2026-03-01', [], $pageLocale));
             },
         );
 
@@ -1067,7 +1269,9 @@ final class DateTimeFormatterTest extends WordPressTestCase
         return new DateTimeFormatter(
             $fieldSet,
             new IcuLocales(),
-            new IcuDates(new IcuNumbers()),
+            new IcuDates(
+                new IcuNumberingSystems(new WordPressFailureReports()),
+            ),
             self::coreLocale(),
             new WordPressFailureReports(),
         );

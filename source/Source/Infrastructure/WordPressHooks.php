@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Polunich\Zminna\Source\Infrastructure;
 
-use Polunich\Zminna\Locale\Domain\Locale;
+use Polunich\Zminna\Locale\Domain\PageLocale;
 use Polunich\Zminna\Shared\Application\CurrentHooks;
 use Polunich\Zminna\Source\Application\Formatter;
 use Polunich\Zminna\Source\Application\Hooks;
@@ -57,7 +57,7 @@ final readonly class WordPressHooks implements Hooks, RegistrationHooks
         string|object $value,
         string $source,
         ArgumentSet $argumentSet,
-        Locale $locale,
+        PageLocale $pageLocale,
     ): mixed {
         /**
          * filters the text of a value after its formatter,
@@ -70,7 +70,9 @@ final readonly class WordPressHooks implements Hooks, RegistrationHooks
          *        or a typed value such as a `Decimal`
          * @param string $source the name of the source of the tag
          * @param ArgumentSet $argumentSet the arguments that the source got
-         * @param Locale $locale the locale that the value is formatted for
+         * @param PageLocale $pageLocale the locale
+         *        that the value is formatted for,
+         *        with whether WordPress loaded it for the request
          */
         return apply_filters(
             'zminna_value_text',
@@ -78,7 +80,7 @@ final readonly class WordPressHooks implements Hooks, RegistrationHooks
             $value,
             $source,
             $argumentSet,
-            $locale,
+            $pageLocale,
         );
     }
 

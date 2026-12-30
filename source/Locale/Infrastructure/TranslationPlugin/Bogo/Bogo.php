@@ -7,7 +7,7 @@ namespace Polunich\Zminna\Locale\Infrastructure\TranslationPlugin\Bogo;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectReadTranslationPlugin;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\ObjectTranslationPlugin;
 use Polunich\Zminna\Locale\Application\ObjectTranslation\TranslationChangeListener;
-use Polunich\Zminna\Locale\Domain\Code;
+use Polunich\Zminna\Locale\Domain\Locale;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginFunctions;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\PluginLocales;
 use Polunich\Zminna\Locale\Infrastructure\PluginFunction\StaticProperty;
@@ -71,14 +71,14 @@ final readonly class Bogo implements ObjectReadTranslationPlugin, ObjectTranslat
         return $this->functions->has('bogo_available_locales');
     }
 
-    public function pageLocaleCode(): ?Code
+    public function pageLocale(): ?Locale
     {
         return null;
     }
 
     public function locales(): ?array
     {
-        return PluginLocales::fromCodes(
+        return PluginLocales::fromNames(
             $this->functions->call('bogo_available_locales'),
         );
     }
@@ -97,7 +97,7 @@ final readonly class Bogo implements ObjectReadTranslationPlugin, ObjectTranslat
     }
 
     public function readIn(
-        Code $locale,
+        Locale $locale,
         ObjectType $type,
         \Closure $read,
     ): mixed {

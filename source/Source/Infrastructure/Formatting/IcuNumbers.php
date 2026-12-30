@@ -18,15 +18,22 @@ use Polunich\Zminna\Source\Domain\Formatting\Decimal;
 final class IcuNumbers
 {
     /**
-     * the keyword of ICU that asks for ASCII digits
-     * and for the separators and the patterns that go with them
+     * the key of the currency among the keywords of a locale
      */
-    private const LATIN_DIGITS = 'numbers=latn';
+    private const CURRENCY_KEY = 'cu';
 
     /**
+     * the `minimumGroupingDigits` of each locale by its identifier.
+     * they are kept for speed alone:
+     * without them a number takes about half as long again
+     *
      * @var array<string, int>
      */
     private array $minimumGroupingDigitsByLocale = [];
+
+    public function __construct(
+        private readonly IcuNumberingSystems $numberingSystems,
+    ) {}
 
     /**
      * the number in the locale: the digits, the separators, the grouping
@@ -34,20 +41,38 @@ final class IcuNumbers
      * and as many digits after the separator as the number has.
      * the text is composed from the symbols of the locale,
      * so that no float rounds the number and no integer bounds it
+     *
+     * @throws \RuntimeException when intl fails to give a symbol
      */
     public function numberText(Locale $locale, Decimal $number): string
     {
-        return $this->decimalText($locale, $locale->code(), $number);
+        $numberLocale = $this->numberingSystems->numberLocale($locale);
+        $formatter = new \NumberFormatter(
+            $numberLocale->identifier(),
+            \NumberFormatter::DECIMAL,
+        );
+        $body = $this->magnitudeText(
+            $numberLocale,
+            $formatter,
+            $number,
+            \NumberFormatter::DECIMAL_SEPARATOR_SYMBOL,
+            \NumberFormatter::GROUPING_SEPARATOR_SYMBOL,
+        );
+
+        return str_starts_with($number->text(), '-')
+            ? self::negative($formatter, $body)
+            : self::positive($formatter, $body);
     }
 
     /**
      * the number in the locale, as `numberText()` gives it, in ASCII digits
+     *
+     * @throws \RuntimeException when intl fails to give a symbol
      */
     public function latinNumberText(Locale $locale, Decimal $number): string
     {
-        return $this->decimalText(
-            $locale,
-            $locale->code() . '@' . self::LATIN_DIGITS,
+        return $this->numberText(
+            $this->numberingSystems->latinLocale($locale),
             $number,
         );
     }
@@ -59,14 +84,17 @@ final class IcuNumbers
      */
     public function currencyDigits(Locale $locale, string $currency): int
     {
-        $formatter = self::currencyFormatter($locale, $currency);
+        $numberLocale = $this->numberingSystems->numberLocale($locale);
+        $formatter = self::currencyFormatter($numberLocale, $currency);
         $digits = $formatter->getAttribute(\NumberFormatter::FRACTION_DIGITS);
 
+        // intl declares a float and `false` for its other attributes;
+        // the digits of a currency are an integer
         if (!is_int($digits)) {
             throw new \RuntimeException(sprintf(
                 'intl gives no digits of the currency %s in the locale %s: %s.',
                 json_encode($currency, MessageValue::FLAGS),
-                json_encode($locale->code(), MessageValue::FLAGS),
+                json_encode($numberLocale->identifier(), MessageValue::FLAGS),
                 json_encode($formatter->getErrorMessage(), MessageValue::FLAGS),
             ));
         }
@@ -86,15 +114,16 @@ final class IcuNumbers
         Decimal $amount,
         string $currency,
     ): string {
-        $formatter = self::currencyFormatter($locale, $currency);
+        $numberLocale = $this->numberingSystems->numberLocale($locale);
+        $formatter = self::currencyFormatter($numberLocale, $currency);
 
-        return self::aroundUnit(
+        return $this->aroundUnit(
             $formatter,
-            $locale,
+            $numberLocale,
             $amount,
             $currency,
             $this->magnitudeText(
-                $locale,
+                $numberLocale,
                 $formatter,
                 $amount,
                 \NumberFormatter::MONETARY_SEPARATOR_SYMBOL,
@@ -115,9 +144,11 @@ final class IcuNumbers
         Decimal $amount,
         string $currency,
     ): string {
-        return self::aroundUnit(
-            self::currencyFormatter($locale, $currency, self::LATIN_DIGITS),
-            $locale,
+        $latinLocale = $this->numberingSystems->latinLocale($locale);
+
+        return $this->aroundUnit(
+            self::currencyFormatter($latinLocale, $currency),
+            $latinLocale,
             $amount,
             $currency,
             $magnitudeText,
@@ -125,43 +156,10 @@ final class IcuNumbers
     }
 
     /**
-     * the text with its ASCII digits written in the digits of the locale
-     */
-    public function digitsText(Locale $locale, string $text): string
-    {
-        $formatter = new \NumberFormatter(
-            $locale->code(),
-            \NumberFormatter::DECIMAL,
-        );
-
-        return self::digits($formatter, $text);
-    }
-
-    /**
-     * the number by the data that ICU holds under the name of the locale
-     */
-    private function decimalText(
-        Locale $locale,
-        string $icuName,
-        Decimal $number,
-    ): string {
-        $formatter = new \NumberFormatter($icuName, \NumberFormatter::DECIMAL);
-        $body = $this->magnitudeText(
-            $locale,
-            $formatter,
-            $number,
-            \NumberFormatter::DECIMAL_SEPARATOR_SYMBOL,
-            \NumberFormatter::GROUPING_SEPARATOR_SYMBOL,
-        );
-
-        return str_starts_with($number->text(), '-')
-            ? self::negative($formatter, $body)
-            : self::positive($formatter, $body);
-    }
-
-    /**
-     * the magnitude of the number in the digits of the formatter,
+     * the magnitude of the number in the digits of the locale,
      * with the two separators under their symbols
+     *
+     * @throws \RuntimeException when intl fails to give a symbol
      */
     private function magnitudeText(
         Locale $locale,
@@ -172,15 +170,16 @@ final class IcuNumbers
     ): string {
         $parts = explode('.', ltrim($number->text(), '-'));
         $text = implode(
-            (string) $formatter->getSymbol($groupingSeparator),
+            self::given($formatter->getSymbol($groupingSeparator), $formatter),
             $this->groups($locale, $formatter, $parts[0]),
         );
 
         if (isset($parts[1])) {
-            $text .= $formatter->getSymbol($decimalSeparator) . $parts[1];
+            $separator = $formatter->getSymbol($decimalSeparator);
+            $text .= self::given($separator, $formatter) . $parts[1];
         }
 
-        return self::digits($formatter, $text);
+        return $this->numberingSystems->numbersText($locale, $text);
     }
 
     /**
@@ -189,8 +188,10 @@ final class IcuNumbers
      * the pattern of the locale puts the symbol, the sign
      * and the space between them, and no float holds the amount.
      * the attributes of the prefix and of the suffix lack that space
+     *
+     * @throws \RuntimeException when intl fails to write the currency
      */
-    private static function aroundUnit(
+    private function aroundUnit(
         \NumberFormatter $formatter,
         Locale $locale,
         Decimal $amount,
@@ -200,15 +201,14 @@ final class IcuNumbers
         $formatter->setAttribute(\NumberFormatter::FRACTION_DIGITS, 0);
         $isNegative = str_starts_with($amount->text(), '-');
         $unit = $formatter->formatCurrency($isNegative ? -1.0 : 1.0, $currency);
-        $around = is_string($unit)
-            ? explode(self::digits($formatter, '1'), $unit)
-            : [];
+        $one = $this->numberingSystems->numbersText($locale, '1');
+        $around = is_string($unit) ? explode($one, $unit) : [];
 
         if (count($around) !== 2) {
             throw new \RuntimeException(sprintf(
                 'intl formats no amount of the currency %s in the locale %s: %s.',
                 json_encode($currency, MessageValue::FLAGS),
-                json_encode($locale->code(), MessageValue::FLAGS),
+                json_encode($locale->identifier(), MessageValue::FLAGS),
                 json_encode($formatter->getErrorMessage(), MessageValue::FLAGS),
             ));
         }
@@ -269,7 +269,8 @@ final class IcuNumbers
             return null;
         }
 
-        $minimum = $this->minimumGroupingDigitsByLocale[$locale->code()]
+        $identifier = $locale->identifier();
+        $minimum = $this->minimumGroupingDigitsByLocale[$identifier]
             ??= self::minimumGroupingDigits($formatter);
 
         return $digitCount >= $size + $minimum ? $size : null;
@@ -355,34 +356,10 @@ final class IcuNumbers
     }
 
     /**
-     * the text with its ASCII digits written in the digits of the locale,
-     * which follow its zero in Unicode
-     *
-     * @return ($text is non-empty-string ? non-empty-string : string)
-     */
-    private static function digits(
-        \NumberFormatter $formatter,
-        string $text,
-    ): string {
-        $zero = $formatter->getSymbol(\NumberFormatter::ZERO_DIGIT_SYMBOL);
-        $code = is_string($zero) ? \IntlChar::ord($zero) : null;
-
-        if ($code === null || $code === ord('0')) {
-            return $text;
-        }
-
-        $digits = [];
-
-        foreach (range(0, 9) as $digit) {
-            $digits[(string) $digit] = (string) \IntlChar::chr($code + $digit);
-        }
-
-        return strtr($text, $digits);
-    }
-
-    /**
      * the body of a number that is not negative,
      * between the prefix and the suffix of the locale
+     *
+     * @throws \RuntimeException when intl fails to give one of the two
      */
     private static function positive(
         \NumberFormatter $formatter,
@@ -391,14 +368,16 @@ final class IcuNumbers
         $prefix = \NumberFormatter::POSITIVE_PREFIX;
         $suffix = \NumberFormatter::POSITIVE_SUFFIX;
 
-        return $formatter->getTextAttribute($prefix)
+        return self::given($formatter->getTextAttribute($prefix), $formatter)
             . $body
-            . $formatter->getTextAttribute($suffix);
+            . self::given($formatter->getTextAttribute($suffix), $formatter);
     }
 
     /**
      * the body of a negative number, between the prefix and the suffix
      * that the locale gives a negative number, its minus sign among them
+     *
+     * @throws \RuntimeException when intl fails to give one of the two
      */
     private static function negative(
         \NumberFormatter $formatter,
@@ -407,23 +386,48 @@ final class IcuNumbers
         $prefix = \NumberFormatter::NEGATIVE_PREFIX;
         $suffix = \NumberFormatter::NEGATIVE_SUFFIX;
 
-        return $formatter->getTextAttribute($prefix)
+        return self::given($formatter->getTextAttribute($prefix), $formatter)
             . $body
-            . $formatter->getTextAttribute($suffix);
+            . self::given($formatter->getTextAttribute($suffix), $formatter);
     }
 
     /**
-     * @param string ...$keywords those of ICU beside the one of the currency
+     * the separator, the prefix or the suffix that intl gave.
+     * a formatter that writes by rules has none, for which intl gives `false`;
+     * no locale of `IcuNumberingSystems::numberLocale()` has such a formatter
+     *
+     * @throws \RuntimeException when intl gave none
+     */
+    private static function given(
+        string|false $part,
+        \NumberFormatter $formatter,
+    ): string {
+        if ($part === false) {
+            throw new \RuntimeException(sprintf(
+                'intl gives no separator, prefix or suffix of a number in the locale %s: %s.',
+                json_encode(
+                    $formatter->getLocale(IntlLocale::VALID_LOCALE),
+                    MessageValue::FLAGS,
+                ),
+                json_encode($formatter->getErrorMessage(), MessageValue::FLAGS),
+            ));
+        }
+
+        return $part;
+    }
+
+    /**
+     * a formatter of money in the locale with the keyword of the currency
      */
     private static function currencyFormatter(
         Locale $locale,
         string $currency,
-        string ...$keywords,
     ): \NumberFormatter {
-        $allKeywords = implode(';', ['currency=' . $currency, ...$keywords]);
+        $currencyLocale = $locale
+            ->withUnicodeKeyword(self::CURRENCY_KEY, $currency);
 
         return new \NumberFormatter(
-            $locale->code() . '@' . $allKeywords,
+            $currencyLocale->identifier(),
             \NumberFormatter::CURRENCY,
         );
     }
